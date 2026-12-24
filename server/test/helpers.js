@@ -4,9 +4,9 @@ import { seedDatabase } from '../src/services/seed.js';
 import { startServer } from '../src/server.js';
 
 /** Starts the real app on a throwaway database. */
-export async function startTestApp({ seed = false } = {}) {
+export async function startTestApp({ seed = false, stageSeconds = 30 } = {}) {
   const mongo = await MongoMemoryServer.create();
-  const server = await startServer({ MONGODB_URI: mongo.getUri('test'), PORT: 0, NODE_ENV: 'test' });
+  const server = await startServer({ MONGODB_URI: mongo.getUri('test'), PORT: 0, NODE_ENV: 'test', SIM_STAGE_SECONDS: stageSeconds });
   await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
   if (seed) await seedDatabase();
   const base = `http://localhost:${server.address().port}`;
@@ -33,5 +33,5 @@ export async function startTestApp({ seed = false } = {}) {
     await mongo.stop();
   }
 
-  return { request, stop };
+  return { base, request, stop };
 }

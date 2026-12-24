@@ -42,3 +42,19 @@ export function tightenProfile(profile, { diet, allergens = [] } = {}) {
     allergens: [...new Set([...profile.allergens, ...allergens])],
   };
 }
+
+/** Everything that stops these dishes being ordered by this person right now. */
+export function orderProblems({ restaurant, dishes, user, limits }) {
+  const problems = [];
+  if (!restaurant.is_open) {
+    problems.push({ code: 'RESTAURANT_CLOSED', message: `${restaurant.name} is closed and cannot take orders.` });
+  }
+  if (restaurant.city !== user.address.city) {
+    problems.push({
+      code: 'OUT_OF_DELIVERY_AREA',
+      message: `${restaurant.name} is in ${restaurant.city} and does not deliver to ${user.address.city}.`,
+    });
+  }
+  const person = tightenProfile(user, limits);
+  return [...problems, ...dishes.flatMap((dish) => dishProblems(dish, person))];
+}

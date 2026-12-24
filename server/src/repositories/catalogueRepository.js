@@ -16,6 +16,9 @@ export function createCatalogueRepository() {
       ]);
       return restaurant ? { restaurant, dishes } : null;
     },
+
+    findRestaurantOnly: (id) => Restaurant.findById(id).lean(),
+    findDishes: (ids) => Dish.find({ _id: { $in: ids } }).lean(),
   };
 }
 

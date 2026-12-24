@@ -22,5 +22,6 @@ export function createTokenService({ tokens, users }) {
     },
 
     revoke: (token) => tokens.remove(hash(token)),
+    revokeAll: (userId, kind) => tokens.removeAll(userId, kind),
   };
 }

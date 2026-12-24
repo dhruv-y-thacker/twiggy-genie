@@ -24,6 +24,20 @@ export function requireUser(tokenService) {
   };
 }
 
+/** For /mcp: bearer tokens only. A cookie is ignored, so another website cannot use a visitor's login. */
+export function requireBearer(tokenService) {
+  return async (req, res, next) => {
+    const token = readBearer(req);
+    const user = token ? await tokenService.findOwner(token, 'mcp') : null;
+    if (!user) {
+      res.set('WWW-Authenticate', 'Bearer');
+      throw new AppError(401, 'UNAUTHENTICATED', 'Send a valid token: Authorization: Bearer <token>.');
+    }
+    req.user = user;
+    next();
+  };
+}
+
 /** An assistant holding an MCP token must not be able to edit the user's allergies or address. */
 export function requireWebsiteSession(req, res, next) {
   if (req.authKind !== 'session') throw new AppError(403, 'SESSION_REQUIRED', 'Change your profile on the Twiggy website.');
