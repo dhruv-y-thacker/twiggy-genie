@@ -33,7 +33,7 @@ test('search applies filters from the query string', async () => {
 });
 
 test('bad filters are refused and search needs a login', async () => {
-  for (const query of ['max_price=cheap', 'limit=500', 'nonsense=1', 'exclude_allergens=sesame']) {
+  for (const query of ['max_price=cheap', 'min_rating=', 'query=a&query=b', 'limit=500', 'nonsense=1', 'exclude_allergens=sesame']) {
     assert.equal((await app.request('GET', `/api/restaurants?${query}`, { token })).status, 400, query);
   }
   assert.equal((await app.request('GET', '/api/restaurants')).status, 401);

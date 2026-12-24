@@ -1,14 +1,13 @@
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
-import mongoose from 'mongoose';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { authRoutes } from './routes/auth.js';
 import { evalRoutes } from './routes/eval.js';
 import { profileRoutes } from './routes/profile.js';
 import { restaurantRoutes } from './routes/restaurants.js';
 
-export function createApp({ isProduction = false } = {}) {
+export function createApp({ services, isReady, isProduction = false }) {
   const app = express();
   app.set('trust proxy', 1); // Render puts one proxy in front of us; needed for real client IPs
   app.use(helmet());
@@ -16,14 +15,14 @@ export function createApp({ isProduction = false } = {}) {
   app.use(cookieParser());
 
   app.get('/health', (req, res) => {
-    const connected = mongoose.connection.readyState === 1;
-    res.status(connected ? 200 : 503).json({ ok: connected });
+    const ok = isReady();
+    res.status(ok ? 200 : 503).json({ ok });
   });
 
-  app.use('/api/auth', authRoutes({ isProduction }));
-  app.use('/api/eval', evalRoutes());
-  app.use('/api/profile', profileRoutes());
-  app.use('/api/restaurants', restaurantRoutes());
+  app.use('/api/auth', authRoutes({ ...services, isProduction }));
+  app.use('/api/eval', evalRoutes(services));
+  app.use('/api/profile', profileRoutes(services));
+  app.use('/api/restaurants', restaurantRoutes(services));
 
   app.use(notFound);
   app.use(errorHandler);

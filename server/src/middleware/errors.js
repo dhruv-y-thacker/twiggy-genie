@@ -17,8 +17,9 @@ export function errorHandler(error, req, res, next) {
     const { code, message, details } = error;
     return res.status(error.status).json({ error: { code, message, details } });
   }
-  if (error.type === 'entity.parse.failed' || error.type === 'entity.too.large') {
-    return res.status(error.status).json({ error: { code: 'INVALID_INPUT', message: 'The request body could not be read.' } });
+  // Express and its body parser mark client mistakes (bad JSON, bad URL, too large) with a 4xx status.
+  if (error.status >= 400 && error.status < 500) {
+    return res.status(error.status).json({ error: { code: 'INVALID_INPUT', message: 'The request could not be read.' } });
   }
 
   console.error(error);

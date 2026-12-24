@@ -73,6 +73,8 @@ test('login rejects a database operator in place of an email', async () => {
 test('broken JSON and unknown endpoints give clean errors', async () => {
   assert.equal((await app.request('POST', '/api/auth/login', { body: '{oops' })).body.error.code, 'INVALID_INPUT');
   assert.equal((await app.request('GET', '/api/nothing')).body.error.code, 'NOT_FOUND');
+  const { token } = (await app.request('POST', '/api/eval/token', { body: { diet: 'veg', allergens: [], city: 'Pune' } })).body;
+  assert.equal((await app.request('GET', '/api/restaurants/%E0%A4%A/menu', { token })).status, 400);
 });
 
 test('profile updates affect only their owner', async () => {

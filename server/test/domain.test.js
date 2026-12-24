@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { normalizeAllergens } from '../src/domain/allergens.js';
+import { ALLERGENS, normalizeAllergens } from '../src/domain/allergens.js';
 import { CITY_CENTRES, distanceKm, etaMinutes, normalizeCity, travelMinutes } from '../src/domain/eta.js';
 import { dishProblems, tightenProfile } from '../src/domain/guardrails.js';
 import { searchCatalogue } from '../src/domain/search.js';
@@ -136,4 +136,39 @@ test('"jain" in the query tightens a looser profile', () => {
   const result = searchIn('Delhi', { diet: 'nonveg', allergens: [] }, { query: 'jain food' });
   assert.ok(result.total_dishes > 0);
   assert.ok(result.restaurants.flatMap((r) => r.dishes).every((d) => d.jain_friendly && d.veg_type === 'veg'));
+});
+
+test('no unsafe dish is ever returned, for every diet, allergen and city', () => {
+  // Written without the app's own rules, so a mistake there cannot hide here.
+  const eats = {
+    jain: (d) => d.veg_type === 'veg' && d.jain_friendly,
+    veg: (d) => d.veg_type === 'veg',
+    eggetarian: (d) => d.veg_type !== 'nonveg',
+    nonveg: () => true,
+  };
+  const home = new Map(restaurants.map((r) => [r._id, r]));
+  for (const city of Object.keys(CITY_CENTRES)) {
+    for (const diet of Object.keys(eats)) {
+      for (const allergen of [null, ...ALLERGENS]) {
+        const result = searchIn(city, { diet, allergens: allergen ? [allergen] : [] }, {});
+        const expected = dishes.filter((d) => {
+          const r = home.get(d.restaurant_id);
+          return r.city === city && r.is_open && eats[diet](d) && !d.allergens.includes(allergen);
+        });
+        assert.equal(result.total_dishes, expected.length, `${city} ${diet} ${allergen}`);
+        for (const dish of result.restaurants.flatMap((r) => r.dishes)) {
+          assert.ok(eats[diet](dish) && !dish.allergens.includes(allergen), `${dish.id} ${diet} ${allergen}`);
+        }
+      }
+    }
+  }
+});
+
+test('sorting puts the best match first', () => {
+  const anyone = { diet: 'nonveg', allergens: [] };
+  const local = dishes.filter((d) => restaurants.some((r) => r._id === d.restaurant_id && r.city === 'Pune' && r.is_open));
+  const cheapest = searchIn('Pune', anyone, { sort: 'price' }).restaurants[0].dishes[0];
+  assert.equal(cheapest.price, Math.min(...local.map((d) => d.price)));
+  const best = searchIn('Pune', anyone, {}).restaurants[0].dishes[0];
+  assert.equal(best.rating, Math.max(...local.map((d) => d.rating)));
 });

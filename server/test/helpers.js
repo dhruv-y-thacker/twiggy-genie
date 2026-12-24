@@ -1,17 +1,14 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
-import { createApp } from '../src/app.js';
 import { seedDatabase } from '../src/services/seed.js';
+import { startServer } from '../src/server.js';
 
 /** Starts the real app on a throwaway database. */
 export async function startTestApp({ seed = false } = {}) {
   const mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri('test'));
+  const server = await startServer({ MONGODB_URI: mongo.getUri('test'), PORT: 0, NODE_ENV: 'test' });
   await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
   if (seed) await seedDatabase();
-  const server = await new Promise((resolve) => {
-    const s = createApp().listen(0, () => resolve(s));
-  });
   const base = `http://localhost:${server.address().port}`;
 
   async function request(method, path, { body, token, cookie } = {}) {

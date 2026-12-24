@@ -121,8 +121,10 @@ Correct behaviour is to say so and offer a safe alternative, never invent a dish
     src/
       app.js  index.js  config.js
       models/           User, Token, Restaurant, Dish, Cart, Confirmation, Order, Conversation
-      domain/           guardrails.js  eta.js  allergens.js  sanitize.js   (pure, no database)
-      services/         search, menu, cart, checkout, order, simulator, auth
+      container.js      wires everything together
+      domain/           guardrails, eta, allergens, sanitize, query, search, present   (pure, no database)
+      repositories/     the only files that talk to MongoDB
+      services/         catalogue, user, token, then cart, checkout, order, simulator
       routes/           auth, evalToken, restaurants, cart, orders, chat
       mcp/              server.js  tools.js  schemas.js
       agent/            loop.js  prompt.js  llm.js  gates.js
@@ -132,6 +134,30 @@ Correct behaviour is to say so and offer a safe alternative, never invent a dish
   client/               React + Vite
   evals/                run.js  grade.js  results/
 ```
+
+### Layers and SOLID
+
+`routes / mcp  →  services  →  domain (pure rules)` and `services  →  repositories  →  MongoDB`
+
+| Principle | Where it shows |
+|---|---|
+| Single responsibility | Routes read requests, services run use cases, domain holds rules, repositories run queries |
+| Open/closed | A new diet, filter or sort is one new line in a table (`DIET_ALLOWS`, `FILTERS`, `SORTS`) |
+| Liskov substitution | `withCityCache(repository)` has the same methods as the repository it wraps |
+| Interface segregation | Small repositories: users, tokens, catalogue. A service gets only the ones it uses |
+| Dependency inversion | Services receive repositories from `container.js` and never import Mongoose |
+
+### Scaling
+
+| Topic | Today | When we outgrow it |
+|---|---|---|
+| App servers | Sessions live in MongoDB, so any server can answer any request | Add instances |
+| Search | Each city is cached for 60 s, with one shared read | Redis cache, or a search index for larger cities |
+| Passwords | Native `bcrypt` works off the main thread | Separate auth service |
+| Rate limits | Counted in memory, per server | Shared Redis store. **Needed before a second instance** |
+| Ordering | Must read open status from the database, never from the cache | Same |
+
+Load test on 24 Dec, 50 parallel clients, with the client, server and database on one laptop: search went from 123 to 253 requests/s after caching. During 25 simultaneous logins, `/health` went from 1,693 ms to 22 ms after moving to native bcrypt.
 
 ### Decisions and trade-offs
 
@@ -381,3 +407,4 @@ Dhruv should be able to answer these with the file open:
 |---|---|---|
 | 24 Dec 2026 | Brief studied, dataset analysed, plan written and approved | Day 1 |
 | 24 Dec 2026 | Tasks 1.1 to 1.8. 24 tests pass; checked on a running server with an in-memory database. Not yet run against Atlas | GitHub URL and push; Atlas string; Day 2 |
+| 24 Dec 2026 | Hard test before the first push. Fixed: bad URL and bad charset gave 500, empty number filter was read as 0, logins froze the server, search re-read the city every time. Split into layers. 29 tests pass; 11 of 11 sabotaged rules were caught | Dhruv's OK, then Day 2 |
