@@ -6,7 +6,7 @@
 - **Deadline:** Sun 27 Dec 2026, 11:59 PM IST. **Our own deadline: 27 Dec, 6:00 PM.** Links lock on submit.
 - **Live link must stay up until:** 31 Jan 2027
 - **Stack:** MongoDB, Express, React, Node. Plain JavaScript (ES modules), no TypeScript.
-- **Status:** Day 1 built and tested. Next: push to GitHub, then Day 2.
+- **Status:** Day 1 complete and pushed. Day 2 waits for approval.
 
 Rules for working:
 1. A box is ticked only when its check has actually been run and passed.
@@ -296,7 +296,7 @@ Eight required tools and two extra, because "make it two" and "swap" need an edi
 - [x] 1.6 M1: sign up, log in, log out, profile. *Check: tests for bad password, duplicate email, no cookie*
 - [x] 1.7 `POST /api/eval/token`. *Check: two calls give two users*
 - [x] 1.8 M2 part 1: search with all filters, menu. *Check: results compared with a plain filter over the JSON*
-- [ ] 1.9 Commit and push to the public GitHub repo. *Committed locally; push waits for the repo URL*
+- [x] 1.9 Commit and push to the public GitHub repo: https://github.com/dhruv-y-thacker/twiggy-genie
 
 ### Day 2: Fri 25 Dec, commerce, MCP and first deploy
 
