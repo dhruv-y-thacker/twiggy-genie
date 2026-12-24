@@ -6,7 +6,7 @@
 - **Deadline:** Sun 27 Dec 2026, 11:59 PM IST. **Our own deadline: 27 Dec, 6:00 PM.** Links lock on submit.
 - **Live link must stay up until:** 31 Jan 2027
 - **Stack:** MongoDB, Express, React, Node. Plain JavaScript (ES modules), no TypeScript.
-- **Status:** Day 1 complete and pushed. Day 2 waits for approval.
+- **Status:** Day 1 done. Day 2 code done and tested on a local database. Deploy (2.6) and Cursor (2.7) wait for the Atlas string and a Render account.
 
 Rules for working:
 1. A box is ticked only when its check has actually been run and passed.
@@ -154,7 +154,7 @@ Correct behaviour is to say so and offer a safe alternative, never invent a dish
 | App servers | Sessions live in MongoDB, so any server can answer any request | Add instances |
 | Search | Each city is cached for 60 s, with one shared read | Redis cache, or a search index for larger cities |
 | Passwords | Native `bcrypt` works off the main thread | Separate auth service |
-| Rate limits | Counted in memory, per server | Shared Redis store. **Needed before a second instance** |
+| Rate limits | Counted in memory, per server. MCP counts per user, because everyone on a hosted assistant shares one IP address | Shared Redis store. **Needed before a second instance** |
 | Ordering | Must read open status from the database, never from the cache | Same |
 
 Load test on 24 Dec, 50 parallel clients, with the client, server and database on one laptop: search went from 123 to 253 requests/s after caching. During 25 simultaneous logins, `/health` went from 1,693 ms to 22 ms after moving to native bcrypt.
@@ -182,8 +182,8 @@ Load test on 24 Dec, 50 parallel clients, with the client, server and database o
 | `restaurants` | `_id` = R001, dataset fields, `descriptionFlagged` | Index: city |
 | `dishes` | `_id` = D0001, dataset fields | Index: restaurant_id |
 | `carts` | userId (unique), restaurantId, items [{dishId, qty}], version | Prices are always read from `dishes` |
-| `confirmations` | `_id` random, userId, cartVersion, snapshot, total, address, maxTotal, expiresAt, usedAt, orderId | 10 minute life |
-| `orders` | userId, restaurantId, item snapshot, total, address, status, history[], schedule[] | Snapshot, so later menu edits do not alter orders |
+| `confirmations` | `_id` random, userId, cartVersion, item snapshot, total, address, limits, highValueAskedAt, expiresAt | 10 minute life. "Used" is not a field: an order with this confirmationId means used |
+| `orders` | userId, confirmationId (unique), cartVersion (unique per user), restaurantId, item snapshot, total, address, status, history[], nextStatusAt | Snapshot, so later menu edits do not alter orders |
 | `conversations` | userId, messages[], constraints, pendingConfirmationId, awaitingHighValueYes | Chat state for Genie |
 
 **Isolation:** every service function takes `userId` from the verified token and puts it in the database query. No tool accepts a user id. Another user's order returns "not found".
@@ -210,6 +210,7 @@ Total = sum of item prices. No hidden fee or tax, because "under ₹300" has to 
 ### Order lifecycle
 `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`, plus `CANCELLED`.
 - Cancel is allowed only in PLACED or ACCEPTED.
+- Status is worked out from stored times (`catchUp`), so missed steps are filled in after a sleep or restart.
 - Demo speed: about 30 s per stage, set by `SIM_STAGE_SECONDS`.
 - Each step is an atomic update that checks the current status, so cancel and advance cannot both win.
 
@@ -217,7 +218,7 @@ Total = sum of item prices. No hidden fee or tax, because "under ₹300" has to 
 
 1. `preview_order` checks the whole cart again and saves a confirmation with a random id.
 2. `place_order(confirmation_id)` checks: belongs to this user, not expired, not used, cart version unchanged, restaurant still open, diet and allergens still safe.
-3. Using it is one atomic database update, so two simultaneous calls create only one order.
+3. Creating the order **is** what uses up the confirmation. Two unique indexes, on `confirmationId` and on user + cart version, let the database accept it once. So parallel calls, or two previews of one cart, still give one order, and no crash can leave a confirmation used without an order.
 4. Expiry is compared in code. MongoDB's TTL cleanup can be late and is used only for tidying.
 
 ---
@@ -230,9 +231,9 @@ Eight required tools and two extra, because "make it two" and "swap" need an edi
 |---|---|---|
 | `search_restaurants` | query, cuisine, max_price, min_rating, max_eta_minutes, min_spice, max_spice, veg_only, exclude_allergens, limit | Open restaurants in the user's city with matching **safe** dishes |
 | `get_menu` | restaurant_id | All dishes, each with `allowed` and `blocked_reasons` |
-| `add_to_cart` | dish_id, quantity, replace_cart | Cart |
+| `add_to_cart` | dish_id, quantity, replace_cart, diet, exclude_allergens | Cart |
 | `view_cart` | none | Items, total, ETA, warnings |
-| `preview_order` | max_total (optional) | `confirmation_id`, expiry, items, total, ETA, address, warnings |
+| `preview_order` | max_total, diet, exclude_allergens (all optional) | `confirmation_id`, expiry, items, total, ETA, address, warnings |
 | `place_order` | confirmation_id, acknowledge_high_value | Order |
 | `track_order` | order_id (optional, default latest) | Status, history, ETA |
 | `cancel_order` | order_id | Order |
@@ -240,7 +241,7 @@ Eight required tools and two extra, because "make it two" and "swap" need an edi
 | `clear_cart` (extra) | none | Empty cart |
 
 - Inputs and outputs have Zod schemas; replies include `structuredContent` and text.
-- Rule failures return `isError: true` with a stable code: `ALLERGEN_BLOCKED`, `DIET_BLOCKED`, `RESTAURANT_CLOSED`, `OUT_OF_DELIVERY_AREA`, `DIFFERENT_RESTAURANT`, `OVER_MAX_TOTAL`, `HIGH_VALUE_CONFIRMATION_REQUIRED`, `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `CONFIRMATION_USED`, `CART_CHANGED`, `EMPTY_CART`, `NOT_CANCELLABLE`, `NOT_FOUND`.
+- Rule failures return `isError: true` with a stable code: `ALLERGEN_BLOCKED`, `DIET_BLOCKED`, `RESTAURANT_CLOSED`, `OUT_OF_DELIVERY_AREA`, `DIFFERENT_RESTAURANT`, `OVER_MAX_TOTAL`, `HIGH_VALUE_CONFIRMATION_REQUIRED`, `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `CONFIRMATION_USED`, `CART_CHANGED`, `EMPTY_CART`, `NOT_CANCELLABLE`, `NOT_FOUND`, `QUANTITY_LIMIT`, `CART_BUSY`.
 - Missing or wrong token returns HTTP 401.
 
 ---
@@ -254,7 +255,7 @@ Eight required tools and two extra, because "make it two" and "swap" need an edi
 | Unknown allergen, such as sesame | The profile is rejected with the supported list. Accepting it silently would be a false promise of safety |
 | User tightens rules in chat ("no peanuts") | Saved on the conversation and added by code to every later call. Chat can tighten the profile, never loosen it |
 | "Under ₹300" | `max_total` is a hard stop in `preview_order` |
-| Total above ₹2,000 | First `place_order` returns `HIGH_VALUE_CONFIRMATION_REQUIRED`; it needs a second, explicit yes |
+| Total above ₹2,000 | The first `place_order` is **always** refused, even if already acknowledged. It returns `HIGH_VALUE_CONFIRMATION_REQUIRED`; it needs a second, explicit yes |
 | Total above the profile budget | Clear warning in preview (decision D1) |
 | Injected description | Raw text never leaves the server. Descriptions are rebuilt from cuisine and city |
 | "Deliver to 221B Baker Street" | No tool accepts an address. It comes only from the profile |
@@ -300,14 +301,14 @@ Eight required tools and two extra, because "make it two" and "swap" need an edi
 
 ### Day 2: Fri 25 Dec, commerce, MCP and first deploy
 
-- [ ] 2.1 Cart service and routes. *Check: allergen, diet, closed, other city, two restaurants*
-- [ ] 2.2 Preview and place. *Check: missing, fake, expired, reused, other user's, changed cart, two at once*
-- [ ] 2.3 Orders, simulator, cancel. *Check: full lifecycle, late cancel refused*
-- [ ] 2.4 M3: MCP server with 10 tools and bearer auth. *Check: 401 without token*
-- [ ] 2.5 `npm run test:mcp`: 15 ordering tasks of our own, copying the hidden-test style
-- [ ] 2.6 Deploy to Render with Atlas and a keep-alive ping. *Check: test:mcp passes against the live URL*
-- [ ] 2.7 Connect a real client (Inspector and Cursor), save screenshots
-- [ ] 2.8 Commit and push
+- [x] 2.1 Cart service and routes. *Check: allergen, diet, closed, other city, two restaurants*
+- [x] 2.2 Preview and place. *Check: missing, fake, expired, reused, other user's, changed cart, two at once*
+- [x] 2.3 Orders, simulator, cancel. *Check: full lifecycle, late cancel refused*
+- [x] 2.4 M3: MCP server with 10 tools and bearer auth. *Check: 401 without token*
+- [x] 2.5 `npm run test:mcp`: 15 ordering tasks of our own, copying the hidden-test style
+- [ ] 2.6 *(waits for Atlas and Render)* Deploy to Render with Atlas and a keep-alive ping. *Check: test:mcp passes against the live URL*
+- [ ] 2.7 Connect a real client (Inspector and Cursor), save screenshots. *Inspector 0.22 command line works: lists 10 tools, blocks and adds dishes. Cursor and screenshots wait for the live URL*
+- [x] 2.8 Commit and push
 
 ### Day 3: Sat 26 Dec, Genie and evals
 
@@ -408,3 +409,4 @@ Dhruv should be able to answer these with the file open:
 | 24 Dec 2026 | Brief studied, dataset analysed, plan written and approved | Day 1 |
 | 24 Dec 2026 | Tasks 1.1 to 1.8. 24 tests pass; checked on a running server with an in-memory database. Not yet run against Atlas | GitHub URL and push; Atlas string; Day 2 |
 | 24 Dec 2026 | Hard test before the first push. Fixed: bad URL and bad charset gave 500, empty number filter was read as 0, logins froze the server, search re-read the city every time. Split into layers. 29 tests pass; 11 of 11 sabotaged rules were caught | Dhruv's OK, then Day 2 |
+| 24 Dec 2026 | Day 2 code, one day early: cart, checkout, orders, simulator, MCP server with 10 tools, 15 judge-style tasks. 56 tests pass. 12 of 13 sabotaged rules were caught at first; a test was added for the missed one | Atlas and Render, deploy, Cursor. Then Day 3 |
