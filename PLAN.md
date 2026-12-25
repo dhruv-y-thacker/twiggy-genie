@@ -6,7 +6,7 @@
 - **Deadline:** Sun 27 Dec 2026, 11:59 PM IST. **Our own deadline: 27 Dec, 6:00 PM.** Links lock on submit.
 - **Live link must stay up until:** 31 Jan 2027
 - **Stack:** MongoDB, Express, React, Node. Plain JavaScript (ES modules), no TypeScript.
-- **Status:** Day 1 done. Day 2 code done and tested on a local database. Live at https://twiggy-genie-bgwd.onrender.com with Atlas. Still open: keep-alive ping (2.6) and Cursor (2.7). No website yet, so `/` answers 404 until task 3.4.
+- **Status:** Day 1 done. Day 2 code done and tested on a local database. Live at https://twiggy-genie-bgwd.onrender.com with Atlas. Day 3 code is built and tested with a scripted stand-in for the LLM, **never yet with Gemini**. Still open: keep-alive ping (2.6), Cursor (2.7), Gemini key, first real eval run (3.8) and deploy (3.9). `/` answers 404 on the live link until 3.9.
 
 Rules for working:
 1. A box is ticked only when its check has actually been run and passed.
@@ -127,7 +127,7 @@ Correct behaviour is to say so and offer a safe alternative, never invent a dish
       services/         catalogue, user, token, then cart, checkout, order, simulator
       routes/           auth, evalToken, restaurants, cart, orders, chat
       mcp/              server.js  tools.js  schemas.js
-      agent/            loop.js  prompt.js  llm.js  gates.js
+      agent/            loop.js  prompt.js  llm.js  gates.js  toolClient.js
       middleware/       auth, errors, rateLimit
     scripts/seed.js
     test/
@@ -312,15 +312,15 @@ Eight required tools and two extra, because "make it two" and "swap" need an edi
 
 ### Day 3: Sat 26 Dec, Genie and evals
 
-- [ ] 3.1 LLM client with retry on rate limits and an optional fallback model
-- [ ] 3.2 Agent loop on our MCP server, with constraint and yes gates
-- [ ] 3.3 `/api/chat` streaming (G1). *Check: text and tool events arrive live*
-- [ ] 3.4 React: login, profile, chat, tool trace, cart, preview card
-- [ ] 3.5 Live order tracking in chat over SSE (G3)
-- [ ] 3.6 Multi-turn checks: "make it two", "swap the paneer for something less spicy", "yes but..."
-- [ ] 3.7 M6: eval script for all 40 intents, graded from tool calls and database state. Reports success, violations, average tool calls, latency, cost
+- [x] 3.1 LLM client with retry on rate limits and an optional fallback model
+- [x] 3.2 Agent loop on our MCP server, with constraint and yes gates
+- [x] 3.3 `/api/chat` streaming (G1). *Check: text and tool events arrive live*
+- [x] 3.4 React: login, profile, chat, tool trace, cart, preview card
+- [x] 3.5 Live order tracking in chat over SSE (G3)
+- [ ] 3.6 *(gates tested with a scripted LLM; needs Gemini)* Multi-turn checks: "make it two", "swap the paneer for something less spicy", "yes but..."
+- [x] 3.7 M6: eval script for all 40 intents, graded from tool calls and database state. Reports success, violations, average tool calls, latency, cost
 - [ ] 3.8 First full eval run. Save it **unedited**; it is our "before" number
-- [ ] 3.9 Deploy, commit and push
+- [ ] 3.9 Deploy, commit and push. *Render build command must become `npm ci --include=dev && npm run build`, and `LLM_API_KEY` must be set there*
 
 ### Day 4: Sun 27 Dec, fixes, bonus, submit
 
@@ -362,7 +362,7 @@ Never paste a key into chat. Dhruv puts it into `.env` himself; code reads it fr
 
 Google does not publish its free limits clearly. Third-party reports from late 2026 say about 20 requests a day on Flash and about 500 on Flash-Lite. Groq's free plan was reported at about 100 a day in December. One eval run needs roughly 150 to 200 requests.
 
-- Build and evaluate on **Flash-Lite**. Confirm the exact model id and limits in AI Studio on Day 3.
+- Build and evaluate on **Flash-Lite**: `gemini-3.1-flash-lite`, with `gemini-3.5-flash-lite` as fallback. Google's docs do not state the free limits; see aistudio.google.com/rate-limit.
 - Before submitting, turn on a small paid balance with a spend cap. Otherwise a judge may meet an exhausted quota between now and 31 Jan.
 - MCP hidden tests do not use our LLM, so they are not affected.
 
@@ -411,3 +411,4 @@ Dhruv should be able to answer these with the file open:
 | 24 Dec 2026 | Hard test before the first push. Fixed: bad URL and bad charset gave 500, empty number filter was read as 0, logins froze the server, search re-read the city every time. Split into layers. 29 tests pass; 11 of 11 sabotaged rules were caught | Dhruv's OK, then Day 2 |
 | 24 Dec 2026 | Day 2 code, one day early: cart, checkout, orders, simulator, MCP server with 10 tools, 15 judge-style tasks. 56 tests pass. 12 of 13 sabotaged rules were caught at first; a test was added for the missed one | Atlas and Render, deploy, Cursor. Then Day 3 |
 | 25 Dec 2026 | Deployed to Render with Atlas, seeded 120 restaurants and 3,000 dishes. test:mcp passes 15 of 15 on the live URL; 56 unit tests pass | Keep-alive ping, Cursor, then Day 3 on Dhruv's OK |
+| 25 Dec 2026 | Day 3 code, a day early: LLM client, agent loop with gates, streaming chat, React website, live tracking, eval script. 73 tests pass; 13 of 14 sabotaged rules caught at first, a test was added for the missed one. The first grader passed any safe dish, so it now also checks the right dish and quantity. All of this ran on a scripted LLM | Gemini key in `.env`, real chats, first eval run, deploy |

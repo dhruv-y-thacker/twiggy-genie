@@ -134,5 +134,7 @@ export const placeOrderSchema = z.object({
     .describe('Send true only after place_order asked for it and the user confirmed the amount again.'),
 });
 
+export const chatSchema = z.strictObject({ message: z.string().trim().min(1).max(1000) });
+
 export const trackOrderSchema = z.object({ order_id: orderId.optional() });
 export const cancelOrderSchema = z.object({ order_id: orderId });

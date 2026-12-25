@@ -8,9 +8,9 @@ const hash = (token) => createHash('sha256').update(token).digest('hex');
 
 export function createTokenService({ tokens, users }) {
   return {
-    async issue(userId, kind) {
+    async issue(userId, kind, lifeMs = TOKEN_LIFE_MS[kind]) {
       const token = `twg_${randomBytes(32).toString('base64url')}`;
-      const expiresAt = new Date(Date.now() + TOKEN_LIFE_MS[kind]);
+      const expiresAt = new Date(Date.now() + lifeMs);
       await tokens.create({ userId, kind, tokenHash: hash(token), expiresAt });
       return token;
     },

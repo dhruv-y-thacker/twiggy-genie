@@ -10,11 +10,16 @@ Needs Node 22.12 or newer.
 
 ```bash
 npm install
+npm run build        # builds the website, served at http://localhost:4000
 npm run dev:memory   # temporary database, no account needed
 npm test
 ```
 
-With MongoDB Atlas: copy `.env.example` to `.env`, fill it in, then run `npm run seed` and `npm run dev`.
+With MongoDB Atlas: copy `.env.example` to `.env`, fill it in, then run `npm run seed` and `npm run dev`. For the Genie chat, also set `LLM_API_KEY`; without it everything else still works.
+
+To work on the website, keep the server running and start `npm run dev:client` next to it.
+
+**On Render:** build with `npm ci --include=dev && npm run build`, start with `npm start`. The `--include=dev` is needed because Vite is a build tool and Render sets `NODE_ENV=production`.
 
 ## Get a test token
 
@@ -48,3 +53,13 @@ To run 15 ordering tasks with allergen, budget and injection traps against a run
 ```bash
 npm run test:mcp -- http://localhost:4000
 ```
+
+## Evals
+
+Plays the 40 sample intents through the real chat, against a running server that has an LLM key, and grades what was really ordered:
+
+```bash
+npm run eval -- http://localhost:4000 --name before
+```
+
+The report goes to `evals/results/`.

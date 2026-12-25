@@ -4,6 +4,8 @@
 export const STAGES = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
 export const ALL_STATUSES = [...STAGES, 'CANCELLED'];
 
+export const FINISHED = ['DELIVERED', 'CANCELLED'];
+
 // Once the kitchen starts cooking, it is too late.
 export const CANCELLABLE = ['PLACED', 'ACCEPTED'];
 
