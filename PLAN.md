@@ -6,7 +6,7 @@
 - **Deadline:** Sun 27 Dec 2026, 11:59 PM IST. **Our own deadline: 27 Dec, 6:00 PM.** Links lock on submit.
 - **Live link must stay up until:** 31 Jan 2027
 - **Stack:** MongoDB, Express, React, Node. Plain JavaScript (ES modules), no TypeScript.
-- **Status:** Day 1 done. Day 2 code done and tested on a local database. Deploy (2.6) and Cursor (2.7) wait for the Atlas string and a Render account.
+- **Status:** Day 1 done. Day 2 code done and tested on a local database. Live at https://twiggy-genie-bgwd.onrender.com with Atlas. Still open: keep-alive ping (2.6) and Cursor (2.7). No website yet, so `/` answers 404 until task 3.4.
 
 Rules for working:
 1. A box is ticked only when its check has actually been run and passed.
@@ -306,7 +306,7 @@ Eight required tools and two extra, because "make it two" and "swap" need an edi
 - [x] 2.3 Orders, simulator, cancel. *Check: full lifecycle, late cancel refused*
 - [x] 2.4 M3: MCP server with 10 tools and bearer auth. *Check: 401 without token*
 - [x] 2.5 `npm run test:mcp`: 15 ordering tasks of our own, copying the hidden-test style
-- [ ] 2.6 *(waits for Atlas and Render)* Deploy to Render with Atlas and a keep-alive ping. *Check: test:mcp passes against the live URL*
+- [ ] 2.6 *(deployed, test:mcp 15 of 15 on the live URL; keep-alive ping still to do)* Deploy to Render with Atlas and a keep-alive ping. *Check: test:mcp passes against the live URL*
 - [ ] 2.7 Connect a real client (Inspector and Cursor), save screenshots. *Inspector 0.22 command line works: lists 10 tools, blocks and adds dishes. Cursor and screenshots wait for the live URL*
 - [x] 2.8 Commit and push
 
@@ -410,3 +410,4 @@ Dhruv should be able to answer these with the file open:
 | 24 Dec 2026 | Tasks 1.1 to 1.8. 24 tests pass; checked on a running server with an in-memory database. Not yet run against Atlas | GitHub URL and push; Atlas string; Day 2 |
 | 24 Dec 2026 | Hard test before the first push. Fixed: bad URL and bad charset gave 500, empty number filter was read as 0, logins froze the server, search re-read the city every time. Split into layers. 29 tests pass; 11 of 11 sabotaged rules were caught | Dhruv's OK, then Day 2 |
 | 24 Dec 2026 | Day 2 code, one day early: cart, checkout, orders, simulator, MCP server with 10 tools, 15 judge-style tasks. 56 tests pass. 12 of 13 sabotaged rules were caught at first; a test was added for the missed one | Atlas and Render, deploy, Cursor. Then Day 3 |
+| 25 Dec 2026 | Deployed to Render with Atlas, seeded 120 restaurants and 3,000 dishes. test:mcp passes 15 of 15 on the live URL; 56 unit tests pass | Keep-alive ping, Cursor, then Day 3 on Dhruv's OK |
