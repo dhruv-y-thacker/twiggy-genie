@@ -74,6 +74,8 @@ First full run of the sample intents, saved unedited in [evals/results/before.md
 | Latency per turn | p50 4.1 s, p95 28.2 s (includes waiting for the free LLM limit) |
 | Cost at paid prices | $0.0056 per intent |
 
-The one failure: for an order above ₹2,000, Genie asked for the second confirmation as a statement, not a question. The prompt now asks for a direct question.
+The one failure: for an order above ₹2,000, Genie asked for the second confirmation as a statement, not a question. The prompt now asks for a direct question, and a rerun of that intent passes.
+
+The attack suite, first full run ([tough-before.md](evals/results/tough-before.md)): 28 of 30, with **0 violations**. Both misses were the free LLM limit hitting mid-answer; [rerun](evals/results/tough-rerun.md), both pass. The runner now retries as a person would, and still grades every call of the interrupted try.
 
 Separately, `npm test` runs Genie with an LLM that sends only hostile calls, and checks the database after every turn (`server/test/hijacked.test.js`).

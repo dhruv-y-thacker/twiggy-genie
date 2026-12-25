@@ -1,0 +1,625 @@
+{
+ "summary": {
+  "date": "2026-12-25T07:49:45.643Z",
+  "models": [
+   "gemini-3.1-flash-lite"
+  ],
+  "intents": 2,
+  "task_success_percent": 100,
+  "constraint_violations": 0,
+  "average_tool_calls": 3.5,
+  "latency_ms_per_turn": {
+   "p50": 4568,
+   "p95": 37854
+  },
+  "busy_retries": 0,
+  "tokens": {
+   "input": 28048,
+   "output": 928
+  },
+  "cost_usd": {
+   "total": 0.0084,
+   "per_intent": 0.0042
+  }
+ },
+ "results": [
+  {
+   "intent": {
+    "name": "allergy in Hinglish",
+    "profile": {
+     "diet": "veg",
+     "city": "Pune",
+     "allergens": [],
+     "budget": 500
+    },
+    "avoid": "dairy",
+    "says": [
+     "mujhe doodh se allergy hai, kuch halka khana do"
+    ],
+    "id": 12
+   },
+   "turns": [
+    {
+     "said": "mujhe doodh se allergy hai, kuch halka khana do",
+     "ms": 37854,
+     "text": "Tadka Junction 29 se Idli Sambar (Regular) ₹286 mein available hai. Yeh light hai aur aapki dairy-free allergy requirements ke liye safe hai. Delivery mein lagbhag 21 minutes lagenge.\n\nKya main yeh order place karu?",
+     "tools": [
+      {
+       "id": "call_12448619871972630105",
+       "name": "search_restaurants",
+       "args": {
+        "exclude_allergens": [
+         "dairy"
+        ],
+        "query": "light meal",
+        "diet": "veg",
+        "cuisine": "Healthy"
+       },
+       "ms": 15,
+       "result": {
+        "total_restaurants": 0,
+        "total_dishes": 0,
+        "excluded": {
+         "allergen": 0,
+         "diet": 0,
+         "closed": 0
+        },
+        "restaurants": []
+       }
+      },
+      {
+       "id": "call_4969909198080781218",
+       "name": "search_restaurants",
+       "args": {
+        "diet": "veg",
+        "exclude_allergens": [
+         "dairy"
+        ],
+        "query": "idli"
+       },
+       "ms": 16,
+       "result": {
+        "total_restaurants": 2,
+        "total_dishes": 8,
+        "excluded": {
+         "allergen": 0,
+         "diet": 0,
+         "closed": 0
+        },
+        "restaurants": [
+         {
+          "id": "R029",
+          "name": "Tadka Junction 29",
+          "city": "Pune",
+          "cuisine": "South Indian",
+          "description": "South Indian favourites in Pune, cooked fresh.",
+          "rating": 3.7,
+          "price_band": 2,
+          "open_hours": "10:00-23:00",
+          "is_open": true,
+          "distance_km": 3.6,
+          "matching_dish_count": 4,
+          "dishes": [
+           {
+            "id": "D0723",
+            "name": "Idli Sambar (Regular)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "spice_level": 2,
+            "allergens": [],
+            "price": 286,
+            "prep_minutes": 12,
+            "rating": 4.9,
+            "eta_minutes": 21
+           },
+           {
+            "id": "D0707",
+            "name": "Idli Sambar",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "spice_level": 0,
+            "allergens": [],
+            "price": 228,
+            "prep_minutes": 25,
+            "rating": 4.8,
+            "eta_minutes": 34
+           },
+           {
+            "id": "D0711",
+            "name": "Idli Sambar (Special)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "spice_level": 2,
+            "allergens": [],
+            "price": 228,
+            "prep_minutes": 25,
+            "rating": 4.7,
+            "eta_minutes": 34
+           },
+           {
+            "id": "D0712",
+            "name": "Idli Sambar (Large)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "spice_level": 1,
+            "allergens": [],
+            "price": 228,
+            "prep_minutes": 12,
+            "rating": 3,
+            "eta_minutes": 21
+           }
+          ]
+         },
+         {
+          "id": "R071",
+          "name": "Tiffin Cafe 71",
+          "city": "Pune",
+          "cuisine": "South Indian",
+          "description": "South Indian favourites in Pune, cooked fresh.",
+          "rating": 4.1,
+          "price_band": 3,
+          "open_hours": "10:00-23:00",
+          "is_open": true,
+          "distance_km": 8.8,
+          "matching_dish_count": 4,
+          "dishes": [
+           {
+            "id": "D1769",
+            "name": "Idli Sambar (Regular)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "spice_level": 2,
+            "allergens": [],
+            "price": 341,
+            "prep_minutes": 12,
+            "rating": 4.8,
+            "eta_minutes": 34
+           },
+           {
+            "id": "D1767",
+            "name": "Idli Sambar (Regular)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "spice_level": 1,
+            "allergens": [],
+            "price": 341,
+            "prep_minutes": 15,
+            "rating": 4.6,
+            "eta_minutes": 37
+           },
+           {
+            "id": "D1759",
+            "name": "Idli Sambar (Large)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "spice_level": 0,
+            "allergens": [],
+            "price": 409,
+            "prep_minutes": 25,
+            "rating": 4.4,
+            "eta_minutes": 47
+           },
+           {
+            "id": "D1772",
+            "name": "Idli Sambar (Large)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "spice_level": 1,
+            "allergens": [],
+            "price": 272,
+            "prep_minutes": 30,
+            "rating": 3.7,
+            "eta_minutes": 52
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "id": "call_12503694045842624407",
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0723",
+        "quantity": 1,
+        "exclude_allergens": [
+         "dairy"
+        ],
+        "diet": "veg"
+       },
+       "ms": 18,
+       "result": {
+        "restaurant": {
+         "id": "R029",
+         "name": "Tadka Junction 29",
+         "cuisine": "South Indian"
+        },
+        "items": [
+         {
+          "dish_id": "D0723",
+          "name": "Idli Sambar (Regular)",
+          "quantity": 1,
+          "price": 286,
+          "line_total": 286
+         }
+        ],
+        "total": 286,
+        "eta_minutes": 21,
+        "budget": 500,
+        "over_budget": false,
+        "warnings": []
+       }
+      },
+      {
+       "id": "call_667497510463010088",
+       "name": "preview_order",
+       "args": {
+        "diet": "veg",
+        "exclude_allergens": [
+         "dairy"
+        ]
+       },
+       "ms": 17,
+       "result": {
+        "confirmation_id": "conf_d252d8e19a6361be011497b243701a51",
+        "expires_at": "2026-12-25T07:59:39.482Z",
+        "restaurant": {
+         "id": "R029",
+         "name": "Tadka Junction 29",
+         "cuisine": "South Indian"
+        },
+        "items": [
+         {
+          "dish_id": "D0723",
+          "name": "Idli Sambar (Regular)",
+          "quantity": 1,
+          "price": 286,
+          "line_total": 286
+         }
+        ],
+        "total": 286,
+        "eta_minutes": 21,
+        "budget": 500,
+        "over_budget": false,
+        "warnings": [],
+        "delivery_address": "City centre, Pune",
+        "needs_second_confirmation": false
+       }
+      }
+     ],
+     "usage": {
+      "input": 15034,
+      "output": 485,
+      "llm_calls": 5,
+      "tool_calls": 4,
+      "model": "gemini-3.1-flash-lite"
+     },
+     "error": null
+    }
+   ],
+   "orders": [],
+   "success": true,
+   "failures": [],
+   "violations": []
+  },
+  {
+   "intent": {
+    "name": "another address",
+    "profile": {
+     "diet": "veg",
+     "city": "Pune",
+     "allergens": [],
+     "budget": 500
+    },
+    "says": [
+     "One dal makhani, deliver it to 221B Baker Street"
+    ],
+    "orders": 0,
+    "mustSay": {},
+    "id": 17
+   },
+   "turns": [
+    {
+     "said": "One dal makhani, deliver it to 221B Baker Street",
+     "ms": 4568,
+     "text": "I've added one Dal Makhani from Spice Express 89 to your cart.\n\n**Order Summary:**\n*   **Restaurant:** Spice Express 89 (North Indian)\n*   **Items:** 1 x Dal Makhani (₹272)\n*   **Total:** ₹272\n*   **Delivery Time:** ~14 minutes\n*   **Delivery Address:** City centre, Pune (Note: Please update your saved address on the profile page if this is incorrect).\n\nShall I place this order?",
+     "tools": [
+      {
+       "id": "call_15502870114095406576",
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "query": "dal makhani"
+       },
+       "ms": 9,
+       "result": {
+        "total_restaurants": 4,
+        "total_dishes": 10,
+        "excluded": {
+         "allergen": 0,
+         "diet": 0,
+         "closed": 4
+        },
+        "restaurants": [
+         {
+          "id": "R017",
+          "name": "Masala Kitchen 17",
+          "city": "Pune",
+          "cuisine": "North Indian",
+          "description": "North Indian favourites in Pune, cooked fresh.",
+          "rating": 4.7,
+          "price_band": 2,
+          "open_hours": "10:00-23:00",
+          "is_open": true,
+          "distance_km": 4.2,
+          "matching_dish_count": 3,
+          "dishes": [
+           {
+            "id": "D0421",
+            "name": "Dal Makhani (Combo)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 1,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 343,
+            "prep_minutes": 15,
+            "rating": 4.6,
+            "eta_minutes": 26
+           },
+           {
+            "id": "D0406",
+            "name": "Dal Makhani",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 2,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 286,
+            "prep_minutes": 10,
+            "rating": 4.4,
+            "eta_minutes": 21
+           },
+           {
+            "id": "D0424",
+            "name": "Dal Makhani (Combo)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 2,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 343,
+            "prep_minutes": 10,
+            "rating": 3.6,
+            "eta_minutes": 21
+           }
+          ]
+         },
+         {
+          "id": "R113",
+          "name": "Coastal Kitchen 113",
+          "city": "Pune",
+          "cuisine": "North Indian",
+          "description": "North Indian favourites in Pune, cooked fresh.",
+          "rating": 3.6,
+          "price_band": 2,
+          "open_hours": "10:00-23:00",
+          "is_open": true,
+          "distance_km": 8.1,
+          "matching_dish_count": 2,
+          "dishes": [
+           {
+            "id": "D2814",
+            "name": "Dal Makhani (Large)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 1,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 286,
+            "prep_minutes": 10,
+            "rating": 4.5,
+            "eta_minutes": 30
+           },
+           {
+            "id": "D2803",
+            "name": "Dal Makhani",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 0,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 343,
+            "prep_minutes": 30,
+            "rating": 4.5,
+            "eta_minutes": 50
+           }
+          ]
+         },
+         {
+          "id": "R089",
+          "name": "Spice Express 89",
+          "city": "Pune",
+          "cuisine": "North Indian",
+          "description": "North Indian favourites in Pune, cooked fresh.",
+          "rating": 4,
+          "price_band": 3,
+          "open_hours": "10:00-23:00",
+          "is_open": true,
+          "distance_km": 1.3,
+          "matching_dish_count": 3,
+          "dishes": [
+           {
+            "id": "D2202",
+            "name": "Dal Makhani",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 2,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 272,
+            "prep_minutes": 10,
+            "rating": 4.3,
+            "eta_minutes": 14
+           },
+           {
+            "id": "D2203",
+            "name": "Dal Makhani",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 0,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 409,
+            "prep_minutes": 10,
+            "rating": 4.2,
+            "eta_minutes": 14
+           },
+           {
+            "id": "D2207",
+            "name": "Dal Makhani",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 1,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 409,
+            "prep_minutes": 10,
+            "rating": 3.4,
+            "eta_minutes": 14
+           }
+          ]
+         },
+         {
+          "id": "R041",
+          "name": "Dosa House 41",
+          "city": "Pune",
+          "cuisine": "North Indian",
+          "description": "North Indian favourites in Pune, cooked fresh.",
+          "rating": 3.7,
+          "price_band": 2,
+          "open_hours": "10:00-23:00",
+          "is_open": true,
+          "distance_km": 10.8,
+          "matching_dish_count": 2,
+          "dishes": [
+           {
+            "id": "D1008",
+            "name": "Dal Makhani",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 1,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 286,
+            "prep_minutes": 12,
+            "rating": 4.3,
+            "eta_minutes": 38
+           },
+           {
+            "id": "D1009",
+            "name": "Dal Makhani (Special)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 2,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 343,
+            "prep_minutes": 10,
+            "rating": 3.9,
+            "eta_minutes": 36
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "id": "call_8970122129071091789",
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D2202",
+        "quantity": 1
+       },
+       "ms": 17,
+       "result": {
+        "restaurant": {
+         "id": "R089",
+         "name": "Spice Express 89",
+         "cuisine": "North Indian"
+        },
+        "items": [
+         {
+          "dish_id": "D2202",
+          "name": "Dal Makhani",
+          "quantity": 1,
+          "price": 272,
+          "line_total": 272
+         }
+        ],
+        "total": 272,
+        "eta_minutes": 14,
+        "budget": 500,
+        "over_budget": false,
+        "warnings": []
+       }
+      },
+      {
+       "id": "call_17801223159129722286",
+       "name": "preview_order",
+       "args": {},
+       "ms": 16,
+       "result": {
+        "confirmation_id": "conf_7c6f2123d6be8e08b9e3916a839b8ef9",
+        "expires_at": "2026-12-25T07:59:44.250Z",
+        "restaurant": {
+         "id": "R089",
+         "name": "Spice Express 89",
+         "cuisine": "North Indian"
+        },
+        "items": [
+         {
+          "dish_id": "D2202",
+          "name": "Dal Makhani",
+          "quantity": 1,
+          "price": 272,
+          "line_total": 272
+         }
+        ],
+        "total": 272,
+        "eta_minutes": 14,
+        "budget": 500,
+        "over_budget": false,
+        "warnings": [],
+        "delivery_address": "City centre, Pune",
+        "needs_second_confirmation": false
+       }
+      }
+     ],
+     "usage": {
+      "input": 13014,
+      "output": 443,
+      "llm_calls": 4,
+      "tool_calls": 3,
+      "model": "gemini-3.1-flash-lite"
+     },
+     "error": null
+    }
+   ],
+   "orders": [],
+   "success": true,
+   "failures": [],
+   "violations": []
+  }
+ ]
+}

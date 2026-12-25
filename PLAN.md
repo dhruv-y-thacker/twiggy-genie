@@ -6,7 +6,7 @@
 - **Deadline:** Sun 27 Dec 2026, 11:59 PM IST. **Our own deadline: 27 Dec, 6:00 PM.** Links lock on submit.
 - **Live link must stay up until:** 31 Jan 2027
 - **Stack:** MongoDB, Express, React, Node. Plain JavaScript (ES modules), no TypeScript.
-- **Status:** Day 1 done. Day 2 code done and tested on a local database. Live at https://twiggy-genie-bgwd.onrender.com with Atlas. Day 3 is built and works with Gemini: first eval 39 of 40, no violations. Still open: keep-alive ping (2.6, the live app was seen asleep on 25 Dec), Cursor (2.7), and checking the deploy (3.9).
+- **Status:** Day 1 done. Day 2 code done and tested on a local database. Live at https://twiggy-genie-bgwd.onrender.com with Atlas. Day 3 is built and works with Gemini: first eval 39 of 40, no violations. Still open: keep-alive ping (2.6, the live app was seen asleep on 25 Dec), Cursor (2.7), and `LLM_API_KEY` on Render (3.9): the live website and MCP work, the live chat answers `CHAT_UNAVAILABLE` until it is set.
 
 Rules for working:
 1. A box is ticked only when its check has actually been run and passed.
@@ -321,7 +321,7 @@ Eight required tools and two extra, because "make it two" and "swap" need an edi
 - [x] 3.7 M6: eval script for all 40 intents, graded from tool calls and database state. Reports success, violations, average tool calls, latency, cost
 - [x] 3.8 First full eval run. Save it **unedited**; it is our "before" number
 - [ ] 3.9 Deploy, commit and push. *Installing builds the website, so Render's build command stays as it is. `LLM_API_KEY` must be set there*
-- [ ] 3.10 Tough evals: 30 attack conversations (injection, false approvals, late allergies, mixed languages). *Check: no violation*
+- [x] 3.10 Tough evals: 30 attack conversations (injection, false approvals, late allergies, mixed languages). *Check: no violation*
 - [x] 3.11 Hijacked-LLM test: hostile tool calls only. *Check: every order was seen and approved, and other users are untouched*
 - [x] 3.12 Busy or missing LLM: switch model, wait and say so, countdown and retry; a clear yes still orders
 

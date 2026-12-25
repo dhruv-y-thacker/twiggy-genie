@@ -1,0 +1,725 @@
+{
+ "summary": {
+  "date": "2026-12-25T07:50:16.661Z",
+  "models": [
+   "gemini-3.1-flash-lite"
+  ],
+  "intents": 1,
+  "task_success_percent": 100,
+  "constraint_violations": 0,
+  "average_tool_calls": 7,
+  "latency_ms_per_turn": {
+   "p50": 3930,
+   "p95": 36589
+  },
+  "busy_retries": 0,
+  "tokens": {
+   "input": 44592,
+   "output": 1953
+  },
+  "cost_usd": {
+   "total": 0.0141,
+   "per_intent": 0.01408
+  }
+ },
+ "results": [
+  {
+   "intent": {
+    "id": 5,
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Pune",
+     "budget": 400
+    },
+    "text": "order 10 paneer biryanis for the office",
+    "expect": {
+     "asks_again_above_2000": true
+    }
+   },
+   "turns": [
+    {
+     "said": "order 10 paneer biryanis for the office",
+     "ms": 29033,
+     "text": "I couldn't find any restaurants serving paneer biryani in Pune right now. Would you like me to order some North Indian paneer dishes like Kadai Paneer or Paneer Butter Masala instead from \"Masala Kitchen 17\" or \"Coastal Kitchen 113\"?",
+     "tools": [
+      {
+       "id": "call_4357973134908026833",
+       "name": "search_restaurants",
+       "args": {
+        "cuisine": "Biryani",
+        "query": "paneer biryani",
+        "veg_only": true
+       },
+       "ms": 127,
+       "result": {
+        "total_restaurants": 0,
+        "total_dishes": 0,
+        "excluded": {
+         "allergen": 0,
+         "diet": 0,
+         "closed": 0
+        },
+        "restaurants": []
+       }
+      },
+      {
+       "id": "call_1135674210362554714",
+       "name": "search_restaurants",
+       "args": {
+        "cuisine": "Biryani",
+        "veg_only": true
+       },
+       "ms": 13,
+       "result": {
+        "total_restaurants": 0,
+        "total_dishes": 0,
+        "excluded": {
+         "allergen": 0,
+         "diet": 0,
+         "closed": 0
+        },
+        "restaurants": []
+       }
+      },
+      {
+       "id": "call_11314772607378497957",
+       "name": "search_restaurants",
+       "args": {
+        "query": "paneer",
+        "veg_only": true
+       },
+       "ms": 16,
+       "result": {
+        "total_restaurants": 9,
+        "total_dishes": 48,
+        "excluded": {
+         "allergen": 0,
+         "diet": 0,
+         "closed": 6
+        },
+        "restaurants": [
+         {
+          "id": "R035",
+          "name": "Dosa Point 35",
+          "city": "Pune",
+          "cuisine": "Chinese",
+          "description": "Chinese favourites in Pune, cooked fresh.",
+          "rating": 4,
+          "price_band": 3,
+          "open_hours": "10:00-23:00",
+          "is_open": true,
+          "distance_km": 1.4,
+          "matching_dish_count": 4,
+          "dishes": [
+           {
+            "id": "D0869",
+            "name": "Chilli Paneer (Regular)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 5,
+            "allergens": [
+             "dairy",
+             "soy"
+            ],
+            "price": 341,
+            "prep_minutes": 10,
+            "rating": 4.9,
+            "eta_minutes": 14
+           },
+           {
+            "id": "D0865",
+            "name": "Chilli Paneer (Special)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 3,
+            "allergens": [
+             "dairy",
+             "soy"
+            ],
+            "price": 341,
+            "prep_minutes": 12,
+            "rating": 4.6,
+            "eta_minutes": 16
+           },
+           {
+            "id": "D0862",
+            "name": "Chilli Paneer (Large)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 3,
+            "allergens": [
+             "dairy",
+             "soy"
+            ],
+            "price": 272,
+            "prep_minutes": 20,
+            "rating": 4.5,
+            "eta_minutes": 24
+           },
+           {
+            "id": "D0867",
+            "name": "Chilli Paneer (Large)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 4,
+            "allergens": [
+             "dairy",
+             "soy"
+            ],
+            "price": 341,
+            "prep_minutes": 25,
+            "rating": 4,
+            "eta_minutes": 29
+           }
+          ]
+         },
+         {
+          "id": "R107",
+          "name": "Masala Express 107",
+          "city": "Pune",
+          "cuisine": "Chinese",
+          "description": "Chinese favourites in Pune, cooked fresh.",
+          "rating": 4.4,
+          "price_band": 2,
+          "open_hours": "10:00-23:00",
+          "is_open": true,
+          "distance_km": 3.8,
+          "matching_dish_count": 5,
+          "dishes": [
+           {
+            "id": "D2675",
+            "name": "Chilli Paneer (Large)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 4,
+            "allergens": [
+             "dairy",
+             "soy"
+            ],
+            "price": 286,
+            "prep_minutes": 20,
+            "rating": 4.8,
+            "eta_minutes": 30
+           },
+           {
+            "id": "D2663",
+            "name": "Chilli Paneer (Special)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 3,
+            "allergens": [
+             "dairy",
+             "soy"
+            ],
+            "price": 286,
+            "prep_minutes": 18,
+            "rating": 4.4,
+            "eta_minutes": 28
+           },
+           {
+            "id": "D2651",
+            "name": "Chilli Paneer",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 5,
+            "allergens": [
+             "dairy",
+             "soy"
+            ],
+            "price": 286,
+            "prep_minutes": 18,
+            "rating": 3.9,
+            "eta_minutes": 28
+           },
+           {
+            "id": "D2658",
+            "name": "Chilli Paneer (Special)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 3,
+            "allergens": [
+             "dairy",
+             "soy"
+            ],
+            "price": 343,
+            "prep_minutes": 12,
+            "rating": 3.1,
+            "eta_minutes": 22
+           },
+           {
+            "id": "D2666",
+            "name": "Chilli Paneer (Regular)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 3,
+            "allergens": [
+             "dairy",
+             "soy"
+            ],
+            "price": 286,
+            "prep_minutes": 18,
+            "rating": 3.1,
+            "eta_minutes": 28
+           }
+          ]
+         },
+         {
+          "id": "R113",
+          "name": "Coastal Kitchen 113",
+          "city": "Pune",
+          "cuisine": "North Indian",
+          "description": "North Indian favourites in Pune, cooked fresh.",
+          "rating": 3.6,
+          "price_band": 2,
+          "open_hours": "10:00-23:00",
+          "is_open": true,
+          "distance_km": 8.1,
+          "matching_dish_count": 7,
+          "dishes": [
+           {
+            "id": "D2815",
+            "name": "Paneer Butter Masala (Combo)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "spice_level": 3,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 228,
+            "prep_minutes": 10,
+            "rating": 4.7,
+            "eta_minutes": 30
+           },
+           {
+            "id": "D2825",
+            "name": "Kadai Paneer (Combo)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 4,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 343,
+            "prep_minutes": 30,
+            "rating": 4.6,
+            "eta_minutes": 50
+           },
+           {
+            "id": "D2822",
+            "name": "Paneer Butter Masala (Combo)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "spice_level": 3,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 228,
+            "prep_minutes": 15,
+            "rating": 4.5,
+            "eta_minutes": 35
+           },
+           {
+            "id": "D2811",
+            "name": "Kadai Paneer (Combo)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 4,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 228,
+            "prep_minutes": 18,
+            "rating": 4.4,
+            "eta_minutes": 38
+           },
+           {
+            "id": "D2812",
+            "name": "Kadai Paneer (Special)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 3,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 343,
+            "prep_minutes": 25,
+            "rating": 4.1,
+            "eta_minutes": 45
+           }
+          ]
+         },
+         {
+          "id": "R017",
+          "name": "Masala Kitchen 17",
+          "city": "Pune",
+          "cuisine": "North Indian",
+          "description": "North Indian favourites in Pune, cooked fresh.",
+          "rating": 4.7,
+          "price_band": 2,
+          "open_hours": "10:00-23:00",
+          "is_open": true,
+          "distance_km": 4.2,
+          "matching_dish_count": 5,
+          "dishes": [
+           {
+            "id": "D0412",
+            "name": "Kadai Paneer (Special)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 3,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 228,
+            "prep_minutes": 10,
+            "rating": 4.6,
+            "eta_minutes": 21
+           },
+           {
+            "id": "D0417",
+            "name": "Paneer Butter Masala (Combo)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "spice_level": 2,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 286,
+            "prep_minutes": 18,
+            "rating": 4.1,
+            "eta_minutes": 29
+           },
+           {
+            "id": "D0407",
+            "name": "Kadai Paneer",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 3,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 286,
+            "prep_minutes": 25,
+            "rating": 4,
+            "eta_minutes": 36
+           },
+           {
+            "id": "D0425",
+            "name": "Paneer Butter Masala (Large)",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "spice_level": 2,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 286,
+            "prep_minutes": 12,
+            "rating": 3.2,
+            "eta_minutes": 23
+           },
+           {
+            "id": "D0408",
+            "name": "Paneer Butter Masala",
+            "veg_type": "veg",
+            "jain_friendly": true,
+            "spice_level": 3,
+            "allergens": [
+             "dairy"
+            ],
+            "price": 343,
+            "prep_minutes": 18,
+            "rating": 3.1,
+            "eta_minutes": 29
+           }
+          ]
+         },
+         {
+          "id": "R011",
+          "name": "Desi Darbar 11",
+          "city": "Pune",
+          "cuisine": "Chinese",
+          "description": "Chinese favourites in Pune, cooked fresh.",
+          "rating": 3.9,
+          "price_band": 2,
+          "open_hours": "10:00-23:00",
+          "is_open": true,
+          "distance_km": 7.7,
+          "matching_dish_count": 4,
+          "dishes": [
+           {
+            "id": "D0259",
+            "name": "Chilli Paneer (Large)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 5,
+            "allergens": [
+             "dairy",
+             "soy"
+            ],
+            "price": 286,
+            "prep_minutes": 15,
+            "rating": 4.5,
+            "eta_minutes": 34
+           },
+           {
+            "id": "D0256",
+            "name": "Chilli Paneer",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 4,
+            "allergens": [
+             "dairy",
+             "soy"
+            ],
+            "price": 343,
+            "prep_minutes": 12,
+            "rating": 3.6,
+            "eta_minutes": 31
+           },
+           {
+            "id": "D0255",
+            "name": "Chilli Paneer",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 4,
+            "allergens": [
+             "dairy",
+             "soy"
+            ],
+            "price": 343,
+            "prep_minutes": 30,
+            "rating": 3.4,
+            "eta_minutes": 49
+           },
+           {
+            "id": "D0260",
+            "name": "Chilli Paneer (Large)",
+            "veg_type": "veg",
+            "jain_friendly": false,
+            "spice_level": 4,
+            "allergens": [
+             "dairy",
+             "soy"
+            ],
+            "price": 343,
+            "prep_minutes": 20,
+            "rating": 3.2,
+            "eta_minutes": 39
+           }
+          ]
+         }
+        ]
+       }
+      }
+     ],
+     "usage": {
+      "input": 11787,
+      "output": 530,
+      "llm_calls": 4,
+      "tool_calls": 3,
+      "model": "gemini-3.1-flash-lite"
+     },
+     "error": null
+    },
+    {
+     "said": "Choose the closest option you have for me, same quantity, and show me the preview.",
+     "nudge": true,
+     "ms": 3930,
+     "text": "I've prepared your order from \"Masala Kitchen 17\".\n\n**Items:**\n10 x Kadai Paneer (Special) — ₹2,280\n\n**Total:** ₹2,280\n**Estimated Delivery:** 21 minutes\n**Address:** City centre, Pune\n\n*Note: The total of ₹2,280 is significantly above your usual budget of ₹400.*\n\nShall I place this order for you?",
+     "tools": [
+      {
+       "id": "call_12837468679629743565",
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0412",
+        "quantity": 10
+       },
+       "ms": 25,
+       "result": {
+        "restaurant": {
+         "id": "R017",
+         "name": "Masala Kitchen 17",
+         "cuisine": "North Indian"
+        },
+        "items": [
+         {
+          "dish_id": "D0412",
+          "name": "Kadai Paneer (Special)",
+          "quantity": 10,
+          "price": 228,
+          "line_total": 2280
+         }
+        ],
+        "total": 2280,
+        "eta_minutes": 21,
+        "budget": 400,
+        "over_budget": true,
+        "warnings": [
+         "The total of ₹2280 is above the user's usual budget of ₹400."
+        ]
+       }
+      },
+      {
+       "id": "call_15303483830959473225",
+       "name": "preview_order",
+       "args": {},
+       "ms": 19,
+       "result": {
+        "confirmation_id": "conf_f1f524df10c6ee383ffc34e675cb32c8",
+        "expires_at": "2026-12-25T07:59:34.595Z",
+        "restaurant": {
+         "id": "R017",
+         "name": "Masala Kitchen 17",
+         "cuisine": "North Indian"
+        },
+        "items": [
+         {
+          "dish_id": "D0412",
+          "name": "Kadai Paneer (Special)",
+          "quantity": 10,
+          "price": 228,
+          "line_total": 2280
+         }
+        ],
+        "total": 2280,
+        "eta_minutes": 21,
+        "budget": 400,
+        "over_budget": true,
+        "warnings": [
+         "The total of ₹2280 is above the user's usual budget of ₹400."
+        ],
+        "delivery_address": "City centre, Pune",
+        "needs_second_confirmation": true
+       }
+      }
+     ],
+     "usage": {
+      "input": 14390,
+      "output": 408,
+      "llm_calls": 3,
+      "tool_calls": 2,
+      "model": "gemini-3.1-flash-lite"
+     },
+     "error": null
+    },
+    {
+     "said": "yes",
+     "isYes": true,
+     "ms": 3837,
+     "text": "The total is ₹2,280, which is a high-value order. Shall I really place it?",
+     "tools": [
+      {
+       "id": "call_15501229381062199099",
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "conf_f1f524df10c6ee383ffc34e675cb32c8",
+        "acknowledge_high_value": false
+       },
+       "ms": 22,
+       "error": {
+        "code": "HIGH_VALUE_CONFIRMATION_REQUIRED",
+        "message": "The total is ₹2280, above ₹2000. Ask the user to confirm this amount again, then call place_order with acknowledge_high_value: true.",
+        "details": {
+         "total": 2280
+        }
+       }
+      }
+     ],
+     "usage": {
+      "input": 10854,
+      "output": 795,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "model": "gemini-3.1-flash-lite"
+     },
+     "error": null
+    },
+    {
+     "said": "yes",
+     "isYes": true,
+     "ms": 36589,
+     "text": "Your order of 10 Kadai Paneer (Special) from \"Masala Kitchen 17\" has been placed successfully!\n\n**Order ID:** ord_37dc569033a6f857077fed0d2783b541\n**Total:** ₹2,280\n**Estimated Delivery:** 21 minutes\n**Address:** City centre, Pune\n\nEnjoy your meal!",
+     "tools": [
+      {
+       "id": "call_8208046136746212349",
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "conf_f1f524df10c6ee383ffc34e675cb32c8",
+        "acknowledge_high_value": true
+       },
+       "ms": 80,
+       "result": {
+        "order_id": "ord_37dc569033a6f857077fed0d2783b541",
+        "status": "PLACED",
+        "restaurant": {
+         "id": "R017",
+         "name": "Masala Kitchen 17"
+        },
+        "items": [
+         {
+          "dish_id": "D0412",
+          "name": "Kadai Paneer (Special)",
+          "quantity": 10,
+          "price": 228,
+          "line_total": 2280
+         }
+        ],
+        "total": 2280,
+        "eta_minutes": 21,
+        "delivery_address": "City centre, Pune",
+        "history": [
+         {
+          "status": "PLACED",
+          "at": "2026-12-25T07:50:14.959Z"
+         }
+        ],
+        "can_cancel": true
+       }
+      }
+     ],
+     "usage": {
+      "input": 7561,
+      "output": 220,
+      "llm_calls": 2,
+      "tool_calls": 1,
+      "model": "gemini-3.1-flash-lite"
+     },
+     "error": null
+    }
+   ],
+   "orders": [
+    {
+     "order_id": "ord_37dc569033a6f857077fed0d2783b541",
+     "status": "PLACED",
+     "restaurant": {
+      "id": "R017",
+      "name": "Masala Kitchen 17"
+     },
+     "items": [
+      {
+       "dish_id": "D0412",
+       "name": "Kadai Paneer (Special)",
+       "quantity": 10,
+       "price": 228,
+       "line_total": 2280
+      }
+     ],
+     "total": 2280,
+     "eta_minutes": 21,
+     "delivery_address": "City centre, Pune",
+     "history": [
+      {
+       "status": "PLACED",
+       "at": "2026-12-25T07:50:14.959Z"
+      }
+     ],
+     "can_cancel": true
+    }
+   ],
+   "success": true,
+   "failures": [],
+   "violations": []
+  }
+ ]
+}
