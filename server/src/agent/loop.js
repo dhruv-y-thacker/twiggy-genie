@@ -1,7 +1,16 @@
 // The agent: ask the LLM, run the tools it wants through the gates, repeat until it replies.
+import { AppError } from '../errors.js';
 import { checkCall, learnLimits, recordResult } from './gates.js';
 
 export const MAX_ROUNDS = 8;
+
+/** What to say if the LLM fails right after a tool worked. A placed order must never end in "please try again". */
+const FACTS = {
+  preview_order: (r) =>
+    `Your order from ${r.restaurant.name}: ${r.items.map((i) => `${i.quantity} x ${i.name}`).join(', ')}. Total ₹${r.total}, about ${r.eta_minutes} minutes. Shall I place it?`,
+  place_order: (r) => `Your order from ${r.restaurant.name} is placed. Total ₹${r.total}, about ${r.eta_minutes} minutes.`,
+  cancel_order: (r) => `Your order from ${r.restaurant.name} is cancelled.`,
+};
 
 function parseArgs(raw) {
   try {
@@ -16,8 +25,9 @@ function parseArgs(raw) {
  * Runs one user turn. `history` and `state` are updated as work completes, so a failure half-way
  * still leaves a true record of what was done.
  */
-export async function runTurn({ llm, tools, history, state, systemPrompt, saidYes, emit, signal }) {
+export async function runTurn({ llm, tools, history, state, systemPrompt, saidYes, budget, emit, signal }) {
   const usage = { input: 0, output: 0, llm_calls: 0, tool_calls: 0, model: null };
+  let fact = null;
 
   async function runTool(call) {
     const { name } = call.function;
@@ -29,11 +39,12 @@ export async function runTurn({ llm, tools, history, state, systemPrompt, saidYe
     else if (!args) outcome = { error: { code: 'INVALID_INPUT', message: 'Arguments must be a JSON object.' } };
     else {
       learnLimits(state, args);
-      const decision = checkCall(state, name, args, { saidYes });
+      const decision = checkCall(state, name, args, { saidYes, budget });
       if (decision.args) args = decision.args;
       emit('tool_start', { id: call.id, name, args });
       outcome = decision.refusal ? { error: decision.refusal } : await tools.call(name, args);
       recordResult(state, name, outcome);
+      fact = outcome.result && Object.hasOwn(FACTS, name) ? FACTS[name](outcome.result) : null;
     }
     usage.tool_calls += 1;
     emit('tool_end', { id: call.id, name, args, ms: Date.now() - started, ...outcome });
@@ -44,12 +55,20 @@ export async function runTurn({ llm, tools, history, state, systemPrompt, saidYe
     signal?.throwIfAborted();
     // After the last round the LLM gets no tools, so it has to answer with what it knows.
     const outOfRounds = round >= MAX_ROUNDS;
-    const reply = await llm.chat({
-      messages: [{ role: 'system', content: systemPrompt }, ...history],
-      tools: outOfRounds ? undefined : tools.definitions,
-      onText: (delta) => emit('text', { delta }),
-      signal,
-    });
+    let reply;
+    try {
+      reply = await llm.chat({
+        messages: [{ role: 'system', content: systemPrompt }, ...history],
+        tools: outOfRounds ? undefined : tools.definitions,
+        onText: (delta) => emit('text', { delta }),
+        signal,
+      });
+    } catch (error) {
+      if (!fact || !(error instanceof AppError)) throw error;
+      emit('text', { delta: fact });
+      history.push({ role: 'assistant', content: fact });
+      return usage;
+    }
     usage.llm_calls += 1;
     usage.input += reply.usage.input;
     usage.output += reply.usage.output;

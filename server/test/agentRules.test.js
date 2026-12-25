@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { checkCall, learnLimits, recordResult } from '../src/agent/gates.js';
 import { createLlm } from '../src/agent/llm.js';
 import { mergeLimits, readStatedLimits } from '../src/domain/statedLimits.js';
 import { isClearYes } from '../src/domain/yes.js';
 import { trimHistory } from '../src/services/chatService.js';
+import { deadline } from '../src/deadline.js';
 import { startFakeLlm } from './fakeLlm.js';
 
 test('a clear yes, and everything that only looks like one', () => {
@@ -102,13 +105,18 @@ test('LLM client: retries, falls back, keeps signatures, stops on a bad key', as
   const llm = createLlm({ apiKey: 'k', baseUrl: fake.url, models: ['main', 'spare'], sleep: async () => {} });
   const ask = () => llm.chat({ messages: [{ role: 'user', content: 'hi' }] });
 
-  fake.play({ status: 429 }, 'hello there');
+  fake.play({ status: 429 }, { status: 503 }, 'hello there');
   const reply = await ask();
+  assert.deepEqual(fake.requests.map((r) => r.model), ['main', 'spare', 'main'], 'the other model is tried before waiting');
   assert.equal(reply.message.content, 'hello there');
   assert.deepEqual(reply.usage, { input: 100, output: 15 }, 'thinking tokens are counted');
 
-  fake.play({ status: 503 }, { status: 503 }, { status: 503 }, 'from the spare');
+  fake.play({ status: 503 }, 'from the spare');
   assert.equal((await ask()).model, 'spare');
+
+  const slow = createLlm({ apiKey: 'k', baseUrl: fake.url, models: ['main'], timeoutMs: 100, sleep: async () => {} });
+  fake.play({ hang: true }, 'second try');
+  assert.equal((await slow.chat({ messages: [] })).message.content, 'second try');
 
   fake.play([{ tool: 'a', args: { x: 1 } }, { tool: 'b', args: { y: 'two' } }]);
   const { tool_calls: calls } = (await ask()).message;
@@ -118,4 +126,29 @@ test('LLM client: retries, falls back, keeps signatures, stops on a bad key', as
   await assert.rejects(ask, { code: 'LLM_FAILED' });
   assert.equal(fake.requests.length, 2, 'a bad key is not retried');
   assert.ok(errors.mock.callCount() > 0);
+});
+
+test('a time limit still fires after garbage collection', async () => {
+  setFlagsFromString('--expose_gc');
+  const collect = runInNewContext('gc');
+  const { signal } = deadline(60, new AbortController().signal);
+  for (let i = 0; i < 12; i += 1) {
+    collect();
+    await new Promise((resolve) => setTimeout(resolve, 15));
+  }
+  assert.equal(signal.aborted, true);
+  const parent = new AbortController();
+  const child = deadline(10_000, parent.signal);
+  parent.abort();
+  assert.equal(child.signal.aborted, true);
+  child.clear();
+});
+
+test('the usual budget is not a price limit, but a limit the user said is', () => {
+  const state = { turn: 1, pending: null, limits: { diet: null, allergens: [], maxTotal: null } };
+  const run = (args) => checkCall(state, 'search_restaurants', args, { saidYes: false, budget: 500 }).args;
+  assert.deepEqual(run({ max_price: 500 }), {});
+  assert.deepEqual(run({ max_price: 200 }), { max_price: 200 });
+  state.limits.maxTotal = 500;
+  assert.deepEqual(run({}), { max_price: 500 });
 });

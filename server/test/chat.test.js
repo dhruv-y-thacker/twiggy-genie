@@ -126,6 +126,18 @@ test('a failed turn says so, and the chat still works afterwards', async (t) => 
   assert.deepEqual(roles, ['system', 'user', 'assistant', 'tool', 'assistant', 'user']);
 });
 
+test('an order that went through is reported even if the LLM fails right after', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const user = await newUser();
+  const dish = await safeDish(user, 'max_price=300');
+  llm.play([{ tool: 'add_to_cart', args: { dish_id: dish.id } }, { tool: 'preview_order' }], { status: 400 }, { status: 400 });
+  assert.match((await user.say('a snack')).text, /Shall I place it\?$/);
+  llm.play({ tool: 'place_order' }, { status: 400 }, { status: 400 });
+  const turn = await user.say('yes');
+  assert.equal(turn.error, undefined);
+  assert.match(turn.text, /is placed/);
+});
+
 test('one turn at a time, history, reset, and no login left behind', async () => {
   const user = await newUser();
   llm.play('First answer.', 'Second answer.');

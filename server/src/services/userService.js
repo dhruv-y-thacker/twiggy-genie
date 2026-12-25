@@ -37,7 +37,7 @@ export function createUserService({ users }) {
         ...profile,
         email: `eval-${randomUUID()}@eval.invalid`,
         name: 'Eval user',
-        address: buildAddress({ text: `City centre, ${city}`, city }),
+        address: buildAddress({ text: 'City centre', city }),
         isEval: true,
       });
     },

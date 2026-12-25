@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 /**
  * A stand-in for the LLM provider that speaks the real streaming format.
  * `script` holds one entry per request: a string (reply), { tool, args } or a list of them,
- * { status } (an HTTP error), or a function of the request that returns one of these.
+ * { status } (an HTTP error), { hang: true } (no answer), or a function of the request that returns one of these.
  */
 export async function startFakeLlm() {
   const requests = [];
@@ -15,6 +15,7 @@ export async function startFakeLlm() {
     requests.push(body);
     let step = script.shift() ?? 'Nothing left in the script.';
     if (typeof step === 'function') step = step(body);
+    if (step.hang) return undefined;
     if (step.status) return res.writeHead(step.status).end('{}');
 
     res.writeHead(200, { 'content-type': 'text/event-stream' });

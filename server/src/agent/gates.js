@@ -17,15 +17,15 @@ export function learnLimits(state, args) {
 }
 
 /** Adds the chat's limits to a call, whether or not the LLM remembered them. */
-function addLimits(name, args, { diet, allergens, maxTotal }) {
+function addLimits(name, args, { diet, allergens, maxTotal }, budget) {
   if (!TAKES_LIMITS.has(name)) return args;
   const result = { ...args };
   if (allergens.length > 0) result.exclude_allergens = [...new Set([...(args.exclude_allergens ?? []), ...allergens])];
   if (diet) result.diet = tightenProfile({ diet, allergens: [] }, { diet: args.diet }).diet;
-  if (maxTotal) {
-    const field = name === 'preview_order' ? 'max_total' : name === 'search_restaurants' ? 'max_price' : null;
-    if (field) result[field] = lower(args[field], maxTotal);
-  }
+  const field = name === 'preview_order' ? 'max_total' : name === 'search_restaurants' ? 'max_price' : null;
+  if (field && maxTotal) result[field] = lower(args[field], maxTotal);
+  // The usual budget only warns. An LLM likes to send it as a hard limit, which would hide dishes.
+  else if (field && args[field] === budget) delete result[field];
   return result;
 }
 
@@ -33,8 +33,8 @@ function addLimits(name, args, { diet, allergens, maxTotal }) {
  * Returns `{ args }` to run the call, or `{ refusal }` to stop it.
  * place_order runs only when the preview was shown in an earlier turn and this message is a clear yes.
  */
-export function checkCall(state, name, args, { saidYes }) {
-  if (name !== 'place_order') return { args: addLimits(name, args, state.limits) };
+export function checkCall(state, name, args, { saidYes, budget }) {
+  if (name !== 'place_order') return { args: addLimits(name, args, state.limits, budget) };
 
   const { pending, turn } = state;
   if (!pending) return { refusal: { code: 'PREVIEW_REQUIRED', message: 'Call preview_order and show it to the user first.' } };

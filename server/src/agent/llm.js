@@ -1,10 +1,11 @@
 // A small client for any OpenAI-compatible chat API. Change provider by editing .env.
 import { setTimeout as wait } from 'node:timers/promises';
+import { deadline } from '../deadline.js';
 import { AppError } from '../errors.js';
 
-const ATTEMPTS_PER_MODEL = 3;
-const MAX_WAIT_MS = 10_000;
-const REQUEST_TIMEOUT_MS = 45_000;
+const ROUNDS = 3;
+const MAX_WAIT_MS = 20_000;
+const REQUEST_TIMEOUT_MS = 30_000;
 
 const isTemporary = (status) => status === 408 || status === 429 || status >= 500;
 
@@ -23,6 +24,17 @@ async function* readEvents(body) {
   }
 }
 
+/** Gemini puts the waiting time and the kind of limit in the body, not in a header. */
+async function readFailure(response) {
+  const body = await response.text();
+  const quota = body.match(/"quotaId":\s*"([^"]+)"/)?.[1];
+  const delay = Number(response.headers.get('retry-after') ?? body.match(/"retryDelay":\s*"([\d.]+)s"/)?.[1]);
+  const error = new Error(`LLM answered ${response.status}: ${quota ?? body.slice(0, 300)}`);
+  error.status = response.status;
+  error.retryAfterMs = delay * 1000 || 0;
+  return error;
+}
+
 /**
  * Joins streamed pieces of tool calls. Fields we do not know are kept as they are, because some
  * providers (Gemini) attach a signature that has to be sent back with the call.
@@ -37,10 +49,19 @@ function mergeToolCall(calls, { index, function: fn = {}, ...rest }) {
   call.function.arguments += fn.arguments ?? '';
 }
 
-export function createLlm({ apiKey, baseUrl, models, reasoningEffort, fetch = globalThis.fetch, sleep = wait }) {
+export function createLlm({ apiKey, baseUrl, models, reasoningEffort, timeoutMs = REQUEST_TIMEOUT_MS, sleep = wait }) {
   const url = `${baseUrl.replace(/\/$/, '')}/chat/completions`;
 
-  async function request(model, { messages, tools, onText, signal }) {
+  async function request(model, options) {
+    const limit = deadline(timeoutMs, options.signal);
+    try {
+      return await stream(model, { ...options, signal: limit.signal });
+    } finally {
+      limit.clear();
+    }
+  }
+
+  async function stream(model, { messages, tools, onText, signal }) {
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
@@ -52,14 +73,9 @@ export function createLlm({ apiKey, baseUrl, models, reasoningEffort, fetch = gl
         ...(tools?.length && { tools }),
         ...(reasoningEffort && { reasoning_effort: reasoningEffort }),
       }),
-      signal: AbortSignal.any([AbortSignal.timeout(REQUEST_TIMEOUT_MS), ...(signal ? [signal] : [])]),
+      signal,
     });
-    if (!response.ok) {
-      const error = new Error(`LLM answered ${response.status}: ${(await response.text()).slice(0, 300)}`);
-      error.status = response.status;
-      error.retryAfterMs = Number(response.headers.get('retry-after')) * 1000 || 0;
-      throw error;
-    }
+    if (!response.ok) throw await readFailure(response);
 
     let text = '';
     const calls = [];
@@ -89,7 +105,7 @@ export function createLlm({ apiKey, baseUrl, models, reasoningEffort, fetch = gl
   }
 
   return {
-    /** One model reply. Retries temporary failures, then tries the fallback model. */
+    /** One model reply. If a model fails, the next one is tried at once: each has its own quota. Then we wait and go round again. */
     async chat({ messages, tools, onText, signal }) {
       if (!apiKey) throw new AppError(503, 'CHAT_UNAVAILABLE', 'Genie is not set up yet. Add LLM_API_KEY to the server.');
 
@@ -99,8 +115,10 @@ export function createLlm({ apiKey, baseUrl, models, reasoningEffort, fetch = gl
         onText?.(piece);
       };
       let lastError;
-      for (const model of models) {
-        for (let attempt = 1; attempt <= ATTEMPTS_PER_MODEL; attempt += 1) {
+      let left = models;
+      for (let round = 1; round <= ROUNDS && left.length > 0 && !started; round += 1) {
+        const waits = [];
+        for (const model of left) {
           try {
             return await request(model, { messages, tools, onText: markText, signal });
           } catch (error) {
@@ -108,12 +126,11 @@ export function createLlm({ apiKey, baseUrl, models, reasoningEffort, fetch = gl
             if (signal?.aborted) throw error;
             // The user has already seen half a sentence, so starting again would repeat it.
             if (started) break;
-            const temporary = error.status === undefined || isTemporary(error.status);
-            if (!temporary || attempt === ATTEMPTS_PER_MODEL) break;
-            await sleep(Math.min(error.retryAfterMs || 500 * 2 ** attempt, MAX_WAIT_MS));
+            if (error.status !== undefined && !isTemporary(error.status)) left = left.filter((other) => other !== model);
+            else waits.push(error.retryAfterMs || 500 * 2 ** round);
           }
         }
-        if (started) break;
+        if (waits.length > 0 && round < ROUNDS && !started) await sleep(Math.min(...waits, MAX_WAIT_MS), undefined, { signal });
       }
       console.error('LLM failed:', lastError.message);
       if (lastError.status === 429) throw new AppError(503, 'LLM_BUSY', 'Genie is busy right now. Please try again in a minute.');

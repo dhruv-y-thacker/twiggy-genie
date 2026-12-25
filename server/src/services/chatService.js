@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { deadline } from '../deadline.js';
 import { runTurn } from '../agent/loop.js';
 import { buildSystemPrompt } from '../agent/prompt.js';
 import { mergeLimits, readStatedLimits } from '../domain/statedLimits.js';
@@ -48,7 +49,7 @@ export function createChatService({ conversations, cartService, tokenService, ll
 
       const state = conversation.state ?? newState();
       const history = trimHistory(conversation.messages ?? []);
-      const stop = AbortSignal.any([AbortSignal.timeout(TURN_LIMIT_MS), signal]);
+      const limit = deadline(TURN_LIMIT_MS, signal);
       let token;
       let tools;
       try {
@@ -68,16 +69,18 @@ export function createChatService({ conversations, cartService, tokenService, ll
           state,
           systemPrompt: buildSystemPrompt({ user, state, unchecked: stated.unchecked, cart: await cartService.view(user) }),
           saidYes: isClearYes(text),
+          budget: user.budget,
           emit,
-          signal: stop,
+          signal: limit.signal,
         });
         emit('limits', state.limits);
         emit('done', usage);
       } catch (error) {
         history.push({ role: 'assistant', content: 'Sorry, I could not finish that. Please try again.' });
-        if (stop.aborted) throw new AppError(504, 'CHAT_STOPPED', 'That took too long. Please try again.');
+        if (limit.signal.aborted) throw new AppError(504, 'CHAT_STOPPED', 'That took too long. Please try again.');
         throw error;
       } finally {
+        limit.clear();
         await conversations.save(user._id, lockId, { messages: history, state });
         await tools?.close().catch(() => {});
         if (token) await tokenService.revoke(token);
