@@ -9,11 +9,18 @@ const CHANGES_CART = new Set(['add_to_cart', 'update_cart_item', 'clear_cart']);
 
 const lower = (a, b) => Math.min(a ?? Infinity, b ?? Infinity);
 
+/** Changes the chat's limits. A preview made under the old limits no longer counts, so "wait, I'm allergic to soy" stops the order. */
+export function setLimits(state, stated) {
+  const next = mergeLimits(state.limits, stated);
+  if (JSON.stringify(next) !== JSON.stringify(state.limits)) state.pending = null;
+  state.limits = next;
+}
+
 /** Remembers allergens the LLM understood from wording our patterns missed ("prawns make me sick"). */
 export function learnLimits(state, args) {
   if (!Array.isArray(args.exclude_allergens)) return;
   const { allergens } = normalizeAllergens(args.exclude_allergens.filter((name) => typeof name === 'string'));
-  state.limits = mergeLimits(state.limits, { allergens });
+  setLimits(state, { allergens });
 }
 
 /** Adds the chat's limits to a call, whether or not the LLM remembered them. */
@@ -58,6 +65,9 @@ export function recordResult(state, name, { result, error }) {
     if (error?.code === 'HIGH_VALUE_CONFIRMATION_REQUIRED') state.pending.highValueTurn = state.turn;
     else if (error?.code !== 'WAIT_FOR_YES') state.pending = null;
     // A price limit belongs to one order. Diet and allergens stay for the whole chat.
-    if (!error) state.limits.maxTotal = null;
+    if (!error) {
+      state.limits.maxTotal = null;
+      state.ordered = true;
+    }
   }
 }

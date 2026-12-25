@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { setLimits } from '../agent/gates.js';
 import { deadline } from '../deadline.js';
 import { runTurn } from '../agent/loop.js';
 import { buildSystemPrompt } from '../agent/prompt.js';
-import { mergeLimits, readStatedLimits } from '../domain/statedLimits.js';
+import { readStatedLimits } from '../domain/statedLimits.js';
 import { isClearYes } from '../domain/yes.js';
 import { AppError } from '../errors.js';
 
@@ -11,7 +12,7 @@ const LOCK_MS = TURN_LIMIT_MS + 20_000; // longer than a turn, so two turns can 
 const KEEP_TURNS = 12;
 const FULL_RESULT_TURNS = 2;
 
-const newState = () => ({ turn: 0, limits: { diet: null, allergens: [], maxTotal: null }, pending: null });
+const newState = () => ({ turn: 0, limits: { diet: null, allergens: [], maxTotal: null }, pending: null, ordered: false });
 const busy = () => new AppError(409, 'CHAT_BUSY', 'Genie is still answering your last message.');
 
 /** Keeps recent turns, and shortens old tool results. They cost tokens and their prices may be out of date. */
@@ -55,7 +56,8 @@ export function createChatService({ conversations, cartService, tokenService, ll
       try {
         const stated = readStatedLimits(text);
         state.turn += 1;
-        state.limits = mergeLimits(state.limits, stated);
+        setLimits(state, stated);
+        if (stated.unchecked.length > 0) state.pending = null;
         history.push({ role: 'user', content: text });
         emit('limits', state.limits);
 
@@ -77,7 +79,7 @@ export function createChatService({ conversations, cartService, tokenService, ll
         emit('done', usage);
       } catch (error) {
         history.push({ role: 'assistant', content: 'Sorry, I could not finish that. Please try again.' });
-        if (limit.signal.aborted) throw new AppError(504, 'CHAT_STOPPED', 'That took too long. Please try again.');
+        if (limit.signal.aborted) throw new AppError(504, 'CHAT_STOPPED', 'That took too long. Please try again.', { retry_after_seconds: 1 });
         throw error;
       } finally {
         limit.clear();

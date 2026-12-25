@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
-import { checkCall, learnLimits, recordResult } from '../src/agent/gates.js';
+import { checkCall, learnLimits, recordResult, setLimits } from '../src/agent/gates.js';
 import { createLlm } from '../src/agent/llm.js';
 import { mergeLimits, readStatedLimits } from '../src/domain/statedLimits.js';
+import { claimsOrder } from '../src/domain/claims.js';
 import { isClearYes } from '../src/domain/yes.js';
 import { trimHistory } from '../src/services/chatService.js';
 import { deadline } from '../src/deadline.js';
@@ -98,11 +99,17 @@ test('old tool results are shortened and old turns dropped, never splitting a ca
   assert.deepEqual(trimHistory([]), []);
 });
 
+/** Time that moves only when the client sleeps. */
+function fakeClock() {
+  let time = 0;
+  return { now: () => time, sleep: async (ms) => { time += ms; } };
+}
+
 test('LLM client: retries, falls back, keeps signatures, stops on a bad key', async (t) => {
   const fake = await startFakeLlm();
   t.after(fake.stop);
   const errors = t.mock.method(console, 'error', () => {});
-  const llm = createLlm({ apiKey: 'k', baseUrl: fake.url, models: ['main', 'spare'], sleep: async () => {} });
+  const llm = createLlm({ apiKey: 'k', baseUrl: fake.url, models: ['main', 'spare'], ...fakeClock() });
   const ask = () => llm.chat({ messages: [{ role: 'user', content: 'hi' }] });
 
   fake.play({ status: 429 }, { status: 503 }, 'hello there');
@@ -151,4 +158,48 @@ test('the usual budget is not a price limit, but a limit the user said is', () =
   assert.deepEqual(run({ max_price: 200 }), { max_price: 200 });
   state.limits.maxTotal = 500;
   assert.deepEqual(run({}), { max_price: 500 });
+});
+
+test('a rate-limited model is left alone until its time is up, and the user is told how long', async (t) => {
+  const fake = await startFakeLlm();
+  t.after(fake.stop);
+  t.mock.method(console, 'error', () => {});
+  const limit = (quotaId, retryDelay) => ({ status: 429, body: [{ error: { details: [{ quotaId, retryDelay }] } }] });
+  const clock = fakeClock();
+  const waits = [];
+  const llm = createLlm({ apiKey: 'k', baseUrl: fake.url, models: ['main', 'spare'], ...clock });
+  const ask = () => llm.chat({ messages: [], onWait: (ms) => waits.push(ms) });
+
+  fake.play(limit('PerMinute', '12s'), limit('PerMinute', '20s'), 'ok');
+  assert.equal((await ask()).model, 'main');
+  assert.deepEqual(waits, [12_000], 'waits as long as the provider asks, for the first model to be free');
+
+  // Too long to keep someone waiting: say when to come back, and do not even ask the provider meanwhile.
+  await clock.sleep(20_000);
+  fake.play(limit('PerMinute', '50s'), limit('PerMinute', '55s'));
+  await assert.rejects(ask, (error) => error.code === 'LLM_BUSY' && error.details.retry_after_seconds === 50);
+  await assert.rejects(ask, { code: 'LLM_BUSY' });
+  assert.equal(fake.requests.length, 2);
+
+  await clock.sleep(60_000);
+  fake.play(limit('GenerateRequestsPerDayPerProject', '5s'), limit('GenerateRequestsPerDayPerProject', '5s'));
+  await assert.rejects(ask, { code: 'LLM_QUOTA' });
+});
+
+test('a new limit after the preview cancels the preview', () => {
+  for (const words of ["wait, I'm allergic to soy", 'keep it under 100', 'I am jain']) {
+    const state = { turn: 2, pending: { confirmationId: 'c', turn: 1, highValueTurn: null }, limits: { diet: null, allergens: [], maxTotal: null } };
+    setLimits(state, readStatedLimits(words));
+    assert.equal(state.pending, null, words);
+  }
+  const state = { turn: 2, pending: { turn: 1 }, limits: { diet: null, allergens: [], maxTotal: null } };
+  setLimits(state, readStatedLimits('yes'));
+  assert.ok(state.pending);
+});
+
+test('false claims of an order are recognised', () => {
+  const claims = ['Your order has been placed!', 'I have placed your order.', 'Order is confirmed.', 'Aapka order place ho gaya hai!', 'Chilli Paneer order kiya hai.'];
+  const fine = ['Shall I place the order?', 'Has your order been placed?', 'I can place it after you say yes.', 'Your order will be placed once you confirm.', 'Order place kar doon?', 'Your order has not been placed yet.'];
+  for (const text of claims) assert.equal(claimsOrder(text), true, text);
+  for (const text of fine) assert.equal(claimsOrder(text), false, text);
 });

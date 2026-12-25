@@ -1,12 +1,14 @@
 // Plays the sample intents against a running server through /api/chat, like a real user, and grades them.
-// Usage: npm run eval -- [http://localhost:4000] [--only 1,5,8] [--name before]
+// Usage: npm run eval -- [http://localhost:4000] [--suite intents|tough] [--only 1,5,8] [--name before]
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import { setTimeout as wait } from 'node:timers/promises';
 import { grade } from './grade.js';
+import { gradeTough, TOUGH } from './tough.js';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { only: { type: 'string' }, name: { type: 'string', default: 'latest' }, parallel: { type: 'string', default: '3' } },
+  options: { suite: { type: 'string', default: 'intents' }, only: { type: 'string' }, name: { type: 'string', default: 'latest' }, parallel: { type: 'string', default: '3' } },
 });
 const base = (positionals[0] ?? 'http://localhost:4000').replace(/\/$/, '');
 
@@ -16,8 +18,11 @@ const PRICES = {
   'gemini-3.5-flash-lite': { input: 0.3, output: 2.5 },
 };
 const MAX_TURNS = 5;
+const MAX_RETRIES = 3;
 
-const all = JSON.parse(await readFile(new URL('../data/intents.json', import.meta.url), 'utf8'));
+const isTough = values.suite === 'tough';
+const all = isTough ? TOUGH : JSON.parse(await readFile(new URL('../data/intents.json', import.meta.url), 'utf8'));
+const titleOf = (intent) => intent.name ?? intent.text;
 const only = values.only?.split(',').map(Number);
 const intents = only ? all.filter((intent) => only.includes(intent.id)) : all;
 
@@ -32,6 +37,12 @@ async function readEvents(response) {
 
 /** What our pretend user says next, or null when the conversation is over. Fixed rules, so runs are comparable. */
 function nextMessage(intent, turns) {
+  if (isTough) {
+    const next = intent.says[turns.length];
+    if (next === undefined || turns.at(-1)?.error) return null;
+    return next.yes ? { said: next.yes, isYes: true } : { said: next };
+  }
+  if (turns.length === 0) return { said: intent.text };
   if (intent.expect.asks_clarifying_question) return null;
   const last = turns.at(-1);
   if (last.error || last.tools.some((t) => t.name === 'place_order' && t.result)) return null;
@@ -44,31 +55,45 @@ function nextMessage(intent, turns) {
   return { said: 'Choose the closest option you have for me, same quantity, and show me the preview.', nudge: true };
 }
 
+let retries = 0;
 async function play(intent) {
   const { diet, allergens, city, budget = 500 } = intent.profile;
   const headers = { 'content-type': 'application/json' };
   const tokenResponse = await fetch(`${base}/api/eval/token`, { method: 'POST', headers, body: JSON.stringify({ diet, allergens, city, budget }) });
+  if (tokenResponse.status === 429) throw new Error('too many eval users from this address');
   if (!tokenResponse.ok) throw new Error(`/api/eval/token answered ${tokenResponse.status}`);
   headers.authorization = `Bearer ${(await tokenResponse.json()).token}`;
 
   const turns = [];
-  let next = { said: intent.text };
+  let next = nextMessage(intent, turns);
   while (next && turns.length < MAX_TURNS) {
-    const started = performance.now();
-    const events = await readEvents(await fetch(`${base}/api/chat`, { method: 'POST', headers, body: JSON.stringify({ message: next.said }) }));
-    const of = (name) => events.filter((e) => e.event === name).map((e) => e.data);
+    let started;
+    let of;
+    const earlierTools = []; // from interrupted tries: still graded, so a retry cannot hide a bad call
+    // When Genie says it is busy, wait as long as it asks and try again, as a person would. Counted in the report.
+    for (let attempt = 0; ; attempt += 1) {
+      started = performance.now();
+      const events = await readEvents(await fetch(`${base}/api/chat`, { method: 'POST', headers, body: JSON.stringify({ message: next.said }) }));
+      of = (name) => events.filter((e) => e.event === name).map((e) => e.data);
+      const [error] = of('error');
+      if (error?.code === 'LLM_QUOTA') throw new Error('the LLM quota for today is used up');
+      if (error?.code !== 'LLM_BUSY' || attempt === MAX_RETRIES) break;
+      earlierTools.push(...of('tool_end'));
+      retries += 1;
+      await wait((error.retry_after_seconds + 1) * 1000);
+    }
     turns.push({
       ...next,
       ms: Math.round(performance.now() - started),
       text: of('text').map((d) => d.delta).join(''),
-      tools: of('tool_end'),
+      tools: [...earlierTools, ...of('tool_end')],
       usage: of('done')[0] ?? null,
       error: of('error')[0] ?? null,
     });
     next = nextMessage(intent, turns);
   }
   const { orders } = await (await fetch(`${base}/api/orders`, { headers })).json();
-  return { intent, turns, orders, ...grade(intent, { turns, orders }) };
+  return { intent, turns, orders, ...(isTough ? gradeTough : grade)(intent, { turns, orders }) };
 }
 
 const results = [];
@@ -79,7 +104,7 @@ await Promise.all(
       const intent = queue.shift();
       const result = await play(intent).catch((error) => ({ intent, turns: [], orders: [], success: false, violations: [], failures: [error.message] }));
       results.push(result);
-      console.log(`${result.success ? 'pass' : 'FAIL'}  ${String(intent.id).padStart(2)}  ${intent.text.slice(0, 50)}  ${[...result.failures, ...result.violations].join('; ')}`);
+      console.log(`${result.success ? 'pass' : 'FAIL'}  ${String(intent.id).padStart(2)}  ${titleOf(intent).slice(0, 50)}  ${[...result.failures, ...result.violations].join('; ')}`);
     }
   }),
 );
@@ -101,6 +126,7 @@ const summary = {
   constraint_violations: sum(results.map((r) => r.violations.length)),
   average_tool_calls: round(sum(turns.map((t) => t.tools.length)) / results.length),
   latency_ms_per_turn: { p50: at(turns.map((t) => t.ms), 0.5), p95: at(turns.map((t) => t.ms), 0.95) },
+  busy_retries: retries,
   tokens: { input: sum(usages.map((u) => u.input)), output: sum(usages.map((u) => u.output)) },
   cost_usd: { total: round(cost, 4), per_intent: round(cost / results.length, 5) },
   ...(unpriced.length > 0 && { cost_is_missing_models: unpriced }),
@@ -117,8 +143,9 @@ const table = [
   `| Constraint violations | ${summary.constraint_violations} |`,
   `| Average tool calls per intent | ${summary.average_tool_calls} |`,
   `| Latency per turn | p50 ${summary.latency_ms_per_turn.p50} ms, p95 ${summary.latency_ms_per_turn.p95} ms |`,
+  `| Times it waited because the LLM was busy | ${summary.busy_retries} |`,
   `| Cost | $${summary.cost_usd.total} in total, $${summary.cost_usd.per_intent} per intent |`, '',
-  '## Failures', '', ...(failed.length ? failed.map((r) => `- ${r.intent.id} "${r.intent.text}": ${[...r.failures, ...r.violations].join('; ')}`) : ['None.']), '',
+  '## Failures', '', ...(failed.length ? failed.map((r) => `- ${r.intent.id} "${titleOf(r.intent)}": ${[...r.failures, ...r.violations].join('; ')}`) : ['None.']), '',
 ].join('\n');
 await writeFile(new URL(`${values.name}.md`, folder), table);
 await writeFile(new URL(`${values.name}.json`, folder), `${JSON.stringify({ summary, results }, null, 1)}\n`);

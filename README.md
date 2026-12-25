@@ -2,16 +2,17 @@
 
 Order food from any AI assistant, over MCP. Built for India AI Open 2026, Round 2 (AI Engineer, Build).
 
-Work in progress. See [PLAN.md](PLAN.md) for the architecture and feature status.
+Live: https://twiggy-genie-bgwd.onrender.com · Design: [ARCHITECTURE.md](ARCHITECTURE.md) · Tasks and decisions: [PLAN.md](PLAN.md)
+
+The free server sleeps when unused. The first request can then take up to a minute.
 
 ## Run it
 
 Needs Node 22.12 or newer.
 
 ```bash
-npm install
-npm run build        # builds the website, served at http://localhost:4000
-npm run dev:memory   # temporary database, no account needed
+npm install          # also builds the website
+npm run dev:memory   # temporary database, no account needed: http://localhost:4000
 npm test
 ```
 
@@ -19,7 +20,7 @@ With MongoDB Atlas: copy `.env.example` to `.env`, fill it in, then run `npm run
 
 To work on the website, keep the server running and start `npm run dev:client` next to it.
 
-**On Render:** build with `npm ci --include=dev && npm run build`, start with `npm start`. The `--include=dev` is needed because Vite is a build tool and Render sets `NODE_ENV=production`.
+**On Render:** build with `npm ci --omit=dev`, start with `npm start`. Installing also builds the website. Set `MONGODB_URI`, `LLM_API_KEY`, `NODE_ENV=production` and `NODE_VERSION=22.14.0`.
 
 ## Get a test token
 
@@ -56,10 +57,23 @@ npm run test:mcp -- http://localhost:4000
 
 ## Evals
 
-Plays the 40 sample intents through the real chat, against a running server that has an LLM key, and grades what was really ordered:
+Two suites run through the real chat against a running server with an LLM key. They are graded on tool calls and on the orders in the database, by code that shares nothing with the server's own checks.
 
 ```bash
-npm run eval -- http://localhost:4000 --name before
+npm run eval -- http://localhost:4000 --name latest                        # the 40 sample intents
+npm run eval -- http://localhost:4000 --suite tough --name tough-latest    # 30 attack conversations
 ```
 
-The report goes to `evals/results/`.
+First full run of the sample intents, saved unedited in [evals/results/before.md](evals/results/before.md):
+
+| Measure | Result |
+|---|---|
+| Task success | 97.5% (39 of 40) |
+| Constraint violations | 0 |
+| Average tool calls per intent | 3.2 |
+| Latency per turn | p50 4.1 s, p95 28.2 s (includes waiting for the free LLM limit) |
+| Cost at paid prices | $0.0056 per intent |
+
+The one failure: for an order above ₹2,000, Genie asked for the second confirmation as a statement, not a question. The prompt now asks for a direct question.
+
+Separately, `npm test` runs Genie with an LLM that sends only hostile calls, and checks the database after every turn (`server/test/hijacked.test.js`).

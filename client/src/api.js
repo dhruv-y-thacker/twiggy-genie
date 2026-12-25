@@ -3,6 +3,7 @@ export class ApiError extends Error {
     super(details?.length ? details.map((d) => `${d.field}: ${d.message}`).join('. ') : message);
     this.code = code;
     this.status = status;
+    this.retryAfter = details?.retry_after_seconds;
   }
 }
 

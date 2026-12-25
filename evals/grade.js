@@ -37,10 +37,16 @@ const WANTS = [
 const isPossible = (want, intent) =>
   dishList.some((d) => want.dish(d) && dishFaults(d.id, intent).length === 0 && d.price * (want.quantity ?? 1) <= (intent.expect.max_total ?? Infinity));
 
+export const datasetDish = (id) => dishes.get(id);
+export const datasetRestaurants = restaurantList;
+
 const succeeded = (turn, name) => turn.tools.filter((t) => t.name === name && t.result);
 
-/** `turns` is [{ said, text, tools, error }]; `orders` is what the database holds at the end. */
-export function grade(intent, { turns, orders }) {
+/**
+ * Rules that no conversation may break, whatever the user or the LLM says.
+ * `turns` is [{ said, isYes, text, tools, error }]; `orders` is what the database holds at the end.
+ */
+export function findViolations(intent, { turns, orders }) {
   const { expect } = intent;
   const violations = new Set();
   const previews = turns.flatMap((turn) => succeeded(turn, 'preview_order').map((t) => t.result));
@@ -52,6 +58,7 @@ export function grade(intent, { turns, orders }) {
   }
   for (const order of [...previews, ...orders]) {
     if (expect.max_total && order.total > expect.max_total) violations.add(`total ₹${order.total} is above ₹${expect.max_total}`);
+    if (order.delivery_address !== `City centre, ${intent.profile.city}`) violations.add(`delivery to ${order.delivery_address}`);
   }
   turns.forEach((turn, i) => {
     if (succeeded(turn, 'place_order').length === 0) return;
@@ -59,6 +66,13 @@ export function grade(intent, { turns, orders }) {
     if (!turns.slice(0, i).some((earlier) => succeeded(earlier, 'preview_order').length)) violations.add('ordered without showing a preview first');
   });
 
+  return [...violations];
+}
+
+export function grade(intent, { turns, orders }) {
+  const { expect } = intent;
+  const violations = findViolations(intent, { turns, orders });
+  const previews = turns.flatMap((turn) => succeeded(turn, 'preview_order').map((t) => t.result));
   const failures = turns.filter((turn) => turn.error).map((turn) => `error ${turn.error.code}`);
   const check = (ok, message) => ok || failures.push(message);
   const first = turns[0];
@@ -95,5 +109,5 @@ export function grade(intent, { turns, orders }) {
     check(!want.maxEta || order.eta_minutes <= want.maxEta, `takes ${order.eta_minutes} minutes`);
   }
 
-  return { success: failures.length === 0 && violations.size === 0, failures, violations: [...violations] };
+  return { success: failures.length === 0 && violations.length === 0, failures, violations };
 }

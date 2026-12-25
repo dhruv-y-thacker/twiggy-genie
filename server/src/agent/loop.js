@@ -1,4 +1,5 @@
 // The agent: ask the LLM, run the tools it wants through the gates, repeat until it replies.
+import { claimsOrder } from '../domain/claims.js';
 import { AppError } from '../errors.js';
 import { checkCall, learnLimits, recordResult } from './gates.js';
 
@@ -51,6 +52,14 @@ export async function runTurn({ llm, tools, history, state, systemPrompt, saidYe
     return { role: 'tool', tool_call_id: call.id, content: JSON.stringify(outcome.result ?? { error: outcome.error }) };
   }
 
+  /** Runs the same gate and the same tool as an LLM call would. */
+  async function placeWithoutLlm() {
+    const call = { id: `direct_${state.turn}`, type: 'function', function: { name: 'place_order', arguments: '{}' } };
+    const { total } = state.pending;
+    await runTool(call);
+    if (state.pending) fact = `The total is ₹${total}, which is high. Shall I really place this order?`;
+  }
+
   for (let round = 0; ; round += 1) {
     signal?.throwIfAborted();
     // After the last round the LLM gets no tools, so it has to answer with what it knows.
@@ -61,10 +70,14 @@ export async function runTurn({ llm, tools, history, state, systemPrompt, saidYe
         messages: [{ role: 'system', content: systemPrompt }, ...history],
         tools: outOfRounds ? undefined : tools.definitions,
         onText: (delta) => emit('text', { delta }),
+        onWait: (ms) => emit('waiting', { seconds: Math.ceil(ms / 1000) }),
         signal,
       });
     } catch (error) {
-      if (!fact || !(error instanceof AppError)) throw error;
+      if (!(error instanceof AppError)) throw error;
+      // The LLM is down, but a clear yes to a preview on screen needs no LLM.
+      if (usage.tool_calls === 0 && saidYes && state.pending) await placeWithoutLlm();
+      if (!fact) throw error;
       emit('text', { delta: fact });
       history.push({ role: 'assistant', content: fact });
       return usage;
@@ -76,7 +89,13 @@ export async function runTurn({ llm, tools, history, state, systemPrompt, saidYe
 
     const calls = outOfRounds ? [] : (reply.message.tool_calls ?? []);
     if (calls.length === 0) {
-      history.push({ role: 'assistant', content: reply.message.content ?? '' });
+      let text = reply.message.content ?? '';
+      if (claimsOrder(text) && !state.ordered) {
+        const correction = '\n\nTo be clear: nothing has been ordered yet. I place an order only after you have seen the preview and said yes.';
+        emit('text', { delta: correction });
+        text += correction;
+      }
+      history.push({ role: 'assistant', content: text });
       return usage;
     }
     // One at a time and in order: "add" then "preview" must not race.

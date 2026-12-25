@@ -32,7 +32,7 @@ export function chatRoutes({ chatService, tokenService }) {
       // The headers are already sent, so an error has to travel as an event.
       if (!(error instanceof AppError)) console.error(error);
       const known = error instanceof AppError ? error : { code: 'INTERNAL', message: 'Something went wrong on our side.' };
-      stream.send('error', { code: known.code, message: known.message });
+      stream.send('error', { code: known.code, message: known.message, ...known.details });
     }
     stream.end();
   });

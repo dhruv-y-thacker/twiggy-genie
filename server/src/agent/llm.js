@@ -4,7 +4,8 @@ import { deadline } from '../deadline.js';
 import { AppError } from '../errors.js';
 
 const ROUNDS = 3;
-const MAX_WAIT_MS = 20_000;
+const MAX_WAIT_MS = 30_000; // longer than this and the user is told to come back instead
+const DAILY_COOLDOWN_MS = 15 * 60_000;
 const REQUEST_TIMEOUT_MS = 30_000;
 
 const isTemporary = (status) => status === 408 || status === 429 || status >= 500;
@@ -31,6 +32,7 @@ async function readFailure(response) {
   const delay = Number(response.headers.get('retry-after') ?? body.match(/"retryDelay":\s*"([\d.]+)s"/)?.[1]);
   const error = new Error(`LLM answered ${response.status}: ${quota ?? body.slice(0, 300)}`);
   error.status = response.status;
+  error.daily = /per_?day/i.test(quota ?? '');
   error.retryAfterMs = delay * 1000 || 0;
   return error;
 }
@@ -49,7 +51,11 @@ function mergeToolCall(calls, { index, function: fn = {}, ...rest }) {
   call.function.arguments += fn.arguments ?? '';
 }
 
-export function createLlm({ apiKey, baseUrl, models, reasoningEffort, timeoutMs = REQUEST_TIMEOUT_MS, sleep = wait }) {
+export function createLlm({ apiKey, baseUrl, models, reasoningEffort, timeoutMs = REQUEST_TIMEOUT_MS, sleep = wait, now = Date.now }) {
+  // Shared by all users: once a model says "too many requests", nobody asks it again until its time is up.
+  const cooldowns = new Map();
+  const cooldownLeft = (model) => Math.max((cooldowns.get(model)?.until ?? 0) - now(), 0);
+
   const url = `${baseUrl.replace(/\/$/, '')}/chat/completions`;
 
   async function request(model, options) {
@@ -106,7 +112,7 @@ export function createLlm({ apiKey, baseUrl, models, reasoningEffort, timeoutMs 
 
   return {
     /** One model reply. If a model fails, the next one is tried at once: each has its own quota. Then we wait and go round again. */
-    async chat({ messages, tools, onText, signal }) {
+    async chat({ messages, tools, onText, onWait, signal }) {
       if (!apiKey) throw new AppError(503, 'CHAT_UNAVAILABLE', 'Genie is not set up yet. Add LLM_API_KEY to the server.');
 
       let started = false;
@@ -119,22 +125,40 @@ export function createLlm({ apiKey, baseUrl, models, reasoningEffort, timeoutMs 
       for (let round = 1; round <= ROUNDS && left.length > 0 && !started; round += 1) {
         const waits = [];
         for (const model of left) {
+          if (cooldownLeft(model) > 0) {
+            waits.push(cooldownLeft(model));
+            continue;
+          }
           try {
             return await request(model, { messages, tools, onText: markText, signal });
           } catch (error) {
             lastError = error;
             if (signal?.aborted) throw error;
+            const pause = error.retryAfterMs || 500 * 2 ** round;
+            if (error.status === 429) cooldowns.set(model, { until: now() + (error.daily ? DAILY_COOLDOWN_MS : pause), daily: error.daily });
             // The user has already seen half a sentence, so starting again would repeat it.
             if (started) break;
             if (error.status !== undefined && !isTemporary(error.status)) left = left.filter((other) => other !== model);
-            else waits.push(error.retryAfterMs || 500 * 2 ** round);
+            else waits.push(error.daily ? DAILY_COOLDOWN_MS : pause);
           }
         }
-        if (waits.length > 0 && round < ROUNDS && !started) await sleep(Math.min(...waits, MAX_WAIT_MS), undefined, { signal });
+        const pause = Math.min(...waits);
+        if (started || round === ROUNDS || pause > MAX_WAIT_MS) break; // with nothing to wait for, pause is Infinity
+        onWait?.(pause);
+        await sleep(pause, undefined, { signal });
       }
-      console.error('LLM failed:', lastError.message);
-      if (lastError.status === 429) throw new AppError(503, 'LLM_BUSY', 'Genie is busy right now. Please try again in a minute.');
-      throw new AppError(502, 'LLM_FAILED', 'Genie could not answer. Please try again.');
+
+      console.error('LLM failed:', lastError?.message ?? 'every model is cooling down');
+      const limited = models.filter((model) => cooldownLeft(model) > 0);
+      if (limited.length > 0 && (!lastError || lastError.status === 429)) {
+        const seconds = Math.ceil(Math.min(...limited.map(cooldownLeft)) / 1000);
+        if (limited.every((model) => cooldowns.get(model).daily)) {
+          throw new AppError(503, 'LLM_QUOTA', 'Genie has used up its free answers for today. Your cart and orders still work.', { retry_after_seconds: seconds });
+        }
+        throw new AppError(503, 'LLM_BUSY', `Genie is getting a lot of messages. Please try again in ${seconds} seconds.`, { retry_after_seconds: seconds });
+      }
+      if (lastError?.status === 429) throw new AppError(503, 'LLM_BUSY', 'Genie is getting a lot of messages. Please try again.', { retry_after_seconds: 1 });
+      throw new AppError(502, 'LLM_FAILED', 'Genie could not answer just now. Please try again.', { retry_after_seconds: 3 });
     },
   };
 }

@@ -9,6 +9,10 @@ export function limitRequests({ windowMs, limit, keyGenerator }) {
     ...(keyGenerator && { keyGenerator }),
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    handler: (req, res, next) => next(new AppError(429, 'TOO_MANY_REQUESTS', 'Too many requests. Please try again later.')),
+    handler: (req, res, next) => {
+      const seconds = Math.max(1, Math.ceil((req.rateLimit.resetTime - Date.now()) / 1000));
+      const when = seconds < 90 ? `${seconds} seconds` : `${Math.ceil(seconds / 60)} minutes`;
+      next(new AppError(429, 'TOO_MANY_REQUESTS', `Too many requests. Please try again in ${when}.`, { retry_after_seconds: seconds }));
+    },
   });
 }

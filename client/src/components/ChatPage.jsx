@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, streamChat } from '../api.js';
 import { ALLERGENS, DIETS, labelOf, rupees } from '../options.js';
 import { CartPanel } from './CartPanel.jsx';
+import { Failure } from './Failure.jsx';
 import { OrderCard } from './OrderCard.jsx';
 import { PreviewCard } from './PreviewCard.jsx';
 import { ToolTrace } from './ToolTrace.jsx';
@@ -11,9 +12,10 @@ const CART_TOOLS = new Set(['add_to_cart', 'update_cart_item', 'clear_cart', 'vi
 
 /** Applies one stream event to Genie's message. */
 function applyEvent(message, event, data) {
-  if (event === 'text') return { ...message, text: message.text + data.delta };
-  if (event === 'tool_start') return { ...message, calls: [...message.calls, { ...data, running: true }] };
-  if (event === 'error') return { ...message, error: data.message };
+  if (event === 'text') return { ...message, waiting: 0, text: message.text + data.delta };
+  if (event === 'tool_start') return { ...message, waiting: 0, calls: [...message.calls, { ...data, running: true }] };
+  if (event === 'waiting') return { ...message, waiting: data.seconds };
+  if (event === 'error') return { ...message, waiting: 0, error: data };
   if (event !== 'tool_end') return message;
 
   const known = message.calls.some((call) => call.id === data.id);
@@ -66,7 +68,7 @@ export function ChatPage({ user, active }) {
     try {
       await streamChat(message, update);
     } catch (error) {
-      update('error', { message: error.message });
+      update('error', { message: error.message, retry_after_seconds: error.retryAfter ?? 0 });
     }
     setBusy(false);
   }
@@ -115,13 +117,13 @@ export function ChatPage({ user, active }) {
               <div key={i} className={`message ${message.role}`}>
                 {message.calls.length > 0 && <ToolTrace calls={message.calls} />}
                 {message.text.trim() && <p className="bubble">{message.text.trim()}</p>}
-                {last && busy && !message.text && message.role === 'assistant' && <p className="thinking" role="status">Genie is thinking…</p>}
+                {last && busy && !message.text && message.role === 'assistant' && <p className="thinking" role="status">{message.waiting ? `Genie is busy. Trying again in about ${message.waiting} seconds…` : 'Genie is thinking…'}</p>}
                 {message.preview && <PreviewCard preview={message.preview} active={last && canConfirm && !busy} onAnswer={send} />}
                 {message.askAgain && last && canConfirm && !busy && (
                   <button className="button" onClick={() => send('Yes, confirm')}>Yes, I confirm the amount</button>
                 )}
                 {message.order && <OrderCard order={message.order} />}
-                {message.error && <p className="error" role="alert">{message.error}</p>}
+                {message.error && <Failure error={message.error} onRetry={last && !busy ? () => send(messages[i - 1].text) : null} />}
               </div>
             );
           })}

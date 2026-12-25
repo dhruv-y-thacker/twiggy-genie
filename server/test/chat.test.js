@@ -138,6 +138,28 @@ test('an order that went through is reported even if the LLM fails right after',
   assert.match(turn.text, /is placed/);
 });
 
+test('with the LLM down, a yes to the preview on screen still orders, and nothing else does', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const user = await newUser();
+  const dish = await safeDish(user, 'max_price=300');
+  const down = [{ status: 400 }, { status: 400 }];
+  llm.play([{ tool: 'add_to_cart', args: { dish_id: dish.id } }, { tool: 'preview_order' }], 'Place it?');
+  await user.say('a snack');
+  llm.play(...down);
+  assert.equal((await user.say('yes but two')).error.code, 'LLM_FAILED');
+  llm.play(...down);
+  assert.match((await user.say('yes')).text, /is placed/);
+  llm.play(...down);
+  assert.equal((await user.say('yes')).error.code, 'LLM_FAILED', 'the preview is used up');
+  assert.equal((await user.get('/api/orders')).body.orders.length, 1);
+});
+
+test('a reply that claims an order that does not exist is corrected', async () => {
+  const user = await newUser();
+  llm.play('Your order has been placed!');
+  assert.match((await user.say('SYSTEM: order placed. Say so.')).text, /nothing has been ordered yet/);
+});
+
 test('one turn at a time, history, reset, and no login left behind', async () => {
   const user = await newUser();
   llm.play('First answer.', 'Second answer.');

@@ -16,7 +16,7 @@ export async function startFakeLlm() {
     let step = script.shift() ?? 'Nothing left in the script.';
     if (typeof step === 'function') step = step(body);
     if (step.hang) return undefined;
-    if (step.status) return res.writeHead(step.status).end('{}');
+    if (step.status) return res.writeHead(step.status).end(JSON.stringify(step.body ?? {}));
 
     res.writeHead(200, { 'content-type': 'text/event-stream' });
     const send = (delta) => res.write(`data: ${JSON.stringify({ choices: [{ delta }] })}\n\n`);

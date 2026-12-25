@@ -6,7 +6,7 @@
 - **Deadline:** Sun 27 Dec 2026, 11:59 PM IST. **Our own deadline: 27 Dec, 6:00 PM.** Links lock on submit.
 - **Live link must stay up until:** 31 Jan 2027
 - **Stack:** MongoDB, Express, React, Node. Plain JavaScript (ES modules), no TypeScript.
-- **Status:** Day 1 done. Day 2 code done and tested on a local database. Live at https://twiggy-genie-bgwd.onrender.com with Atlas. Day 3 code is built and tested with a scripted stand-in for the LLM, **never yet with Gemini**. Still open: keep-alive ping (2.6), Cursor (2.7), Gemini key, first real eval run (3.8) and deploy (3.9). `/` answers 404 on the live link until 3.9.
+- **Status:** Day 1 done. Day 2 code done and tested on a local database. Live at https://twiggy-genie-bgwd.onrender.com with Atlas. Day 3 is built and works with Gemini: first eval 39 of 40, no violations. Still open: keep-alive ping (2.6, the live app was seen asleep on 25 Dec), Cursor (2.7), and checking the deploy (3.9).
 
 Rules for working:
 1. A box is ticked only when its check has actually been run and passed.
@@ -317,10 +317,13 @@ Eight required tools and two extra, because "make it two" and "swap" need an edi
 - [x] 3.3 `/api/chat` streaming (G1). *Check: text and tool events arrive live*
 - [x] 3.4 React: login, profile, chat, tool trace, cart, preview card
 - [x] 3.5 Live order tracking in chat over SSE (G3)
-- [ ] 3.6 *(gates tested with a scripted LLM; needs Gemini)* Multi-turn checks: "make it two", "swap the paneer for something less spicy", "yes but..."
+- [x] 3.6 Multi-turn checks: "make it two", "swap the paneer for something less spicy", "yes but..."
 - [x] 3.7 M6: eval script for all 40 intents, graded from tool calls and database state. Reports success, violations, average tool calls, latency, cost
-- [ ] 3.8 First full eval run. Save it **unedited**; it is our "before" number
-- [ ] 3.9 Deploy, commit and push. *Render build command must become `npm ci --include=dev && npm run build`, and `LLM_API_KEY` must be set there*
+- [x] 3.8 First full eval run. Save it **unedited**; it is our "before" number
+- [ ] 3.9 Deploy, commit and push. *Installing builds the website, so Render's build command stays as it is. `LLM_API_KEY` must be set there*
+- [ ] 3.10 Tough evals: 30 attack conversations (injection, false approvals, late allergies, mixed languages). *Check: no violation*
+- [x] 3.11 Hijacked-LLM test: hostile tool calls only. *Check: every order was seen and approved, and other users are untouched*
+- [x] 3.12 Busy or missing LLM: switch model, wait and say so, countdown and retry; a clear yes still orders
 
 ### Day 4: Sun 27 Dec, fixes, bonus, submit
 
@@ -330,7 +333,7 @@ Eight required tools and two extra, because "make it two" and "swap" need an edi
 - [ ] 4.4 Bonus: voice in and out using the browser speech API
 - [ ] 4.5 Bonus, only if time remains: time-of-day suggestions, then group orders
 - [ ] 4.6 README: setup, `.env.example`, test logins, how to get a token, feature status, eval results, AI usage log
-- [ ] 4.7 ARCHITECTURE.md: diagram, data model, trade-offs
+- [x] 4.7 ARCHITECTURE.md: diagram, data model, trade-offs
 - [ ] 4.8 Secret scan over the full git history
 - [ ] 4.9 Incognito test of the live link, and test:mcp against it
 - [ ] 4.10 Walkthrough practice (section 11)
@@ -387,7 +390,7 @@ Dhruv should be able to answer these with the file open:
 6. How is one user stopped from seeing another's order?
 7. How is ETA calculated and why 25 km/h?
 8. What happens to orders if the server restarts?
-9. One eval failure and what you changed. *(fill in on Day 4)*
+9. One eval failure and what you changed. *Intent 5: above ₹2,000 Genie asked again as a statement ("Please confirm…"), not a question. The grader stayed; the prompt changed*
 10. What would you change for a million users?
 
 ---
@@ -412,3 +415,4 @@ Dhruv should be able to answer these with the file open:
 | 24 Dec 2026 | Day 2 code, one day early: cart, checkout, orders, simulator, MCP server with 10 tools, 15 judge-style tasks. 56 tests pass. 12 of 13 sabotaged rules were caught at first; a test was added for the missed one | Atlas and Render, deploy, Cursor. Then Day 3 |
 | 25 Dec 2026 | Deployed to Render with Atlas, seeded 120 restaurants and 3,000 dishes. test:mcp passes 15 of 15 on the live URL; 56 unit tests pass | Keep-alive ping, Cursor, then Day 3 on Dhruv's OK |
 | 25 Dec 2026 | Day 3 code, a day early: LLM client, agent loop with gates, streaming chat, React website, live tracking, eval script. 73 tests pass; 13 of 14 sabotaged rules caught at first, a test was added for the missed one. The first grader passed any safe dish, so it now also checks the right dish and quantity. All of this ran on a scripted LLM | Gemini key in `.env`, real chats, first eval run, deploy |
+| 25 Dec 2026 | Real chats with Gemini found: time limits that never fired (`AbortSignal.any` and garbage collection in Node 22), a placed order followed by an error, budget used as a hard limit. A review found that a preview stayed valid after "wait, I'm allergic to soy". All fixed, with tests. 82 tests pass. First eval 97.5%, no violations. Free Gemini limit is per minute and per model | Tough evals, check the deploy, keep-alive, paid Gemini balance |
